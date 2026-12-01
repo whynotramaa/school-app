@@ -10,26 +10,34 @@ import { parseRoles, type Role } from "@campus/core/roles";
 
 export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
 
-export type SchoolContext = Awaited<ReturnType<typeof loadSchoolContext>> & {};
-
 export const loadSchoolContext = cache(async () => {
   const session = await getSession();
   if (!session) return null;
-  const memberships = await db
-    .select({ schoolId: organization.id, name: organization.name, slug: organization.slug, logo: organization.logo, role: member.role })
+  const rows = await db
+    .select({
+      schoolId: organization.id,
+      name: organization.name,
+      slug: organization.slug,
+      logo: organization.logo,
+      role: member.role,
+      staffId: staff.id,
+      studentId: students.id,
+      brandColor: schoolProfile.brandColor,
+      year: academicYears,
+    })
     .from(member)
     .innerJoin(organization, eq(member.organizationId, organization.id))
     .leftJoin(staff, and(eq(staff.schoolId, member.organizationId), eq(staff.userId, member.userId)))
+    .leftJoin(students, and(eq(students.schoolId, member.organizationId), eq(students.userId, member.userId)))
+    .leftJoin(schoolProfile, eq(schoolProfile.schoolId, member.organizationId))
+    .leftJoin(academicYears, and(eq(academicYears.schoolId, member.organizationId), eq(academicYears.isCurrent, true)))
     .where(and(eq(member.userId, session.user.id), or(isNull(staff.status), ne(staff.status, "left"))))
     .orderBy(asc(member.createdAt));
-  const active = memberships.find((m) => m.schoolId === session.session.activeOrganizationId) ?? memberships[0];
+  const seen = new Set<string>();
+  const full = rows.filter((r) => !seen.has(r.schoolId) && seen.add(r.schoolId));
+  const memberships = full.map(({ schoolId, name, slug, logo, role }) => ({ schoolId, name, slug, logo, role }));
+  const active = full.find((m) => m.schoolId === session.session.activeOrganizationId) ?? full[0];
   if (!active) return { session, memberships, school: null };
-  const [[profile], [currentYear], [self], [pupil]] = await Promise.all([
-    db.select().from(schoolProfile).where(eq(schoolProfile.schoolId, active.schoolId)),
-    db.select().from(academicYears).where(and(eq(academicYears.schoolId, active.schoolId), eq(academicYears.isCurrent, true))),
-    db.select({ id: staff.id }).from(staff).where(and(eq(staff.schoolId, active.schoolId), eq(staff.userId, session.user.id))),
-    db.select({ id: students.id }).from(students).where(and(eq(students.schoolId, active.schoolId), eq(students.userId, session.user.id))),
-  ]);
   return {
     session,
     memberships,
@@ -38,13 +46,13 @@ export const loadSchoolContext = cache(async () => {
       name: active.name,
       slug: active.slug,
       logo: active.logo,
-      brandColor: profile?.brandColor ?? "#349dff",
+      brandColor: active.brandColor ?? "#349dff",
     },
     role: parseRoles(active.role)[0] ?? ("teacher" as Role),
     roles: parseRoles(active.role),
-    staffId: self?.id ?? null,
-    studentId: pupil?.id ?? null,
-    year: currentYear ?? null,
+    staffId: active.staffId ?? null,
+    studentId: active.studentId ?? null,
+    year: active.year ?? null,
   };
 });
 

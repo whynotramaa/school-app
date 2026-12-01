@@ -60,7 +60,7 @@ export async function loadRollCall(ctx: Ctx, q: Params) {
     periodWise,
     submitted: !!session,
     notice: offDay ? "This day is a holiday or Saturday. You can still record attendance." : null,
-    rows: people.map((p) => ({ id: p.id, name: p.name, rollNo: p.rollNo, status: (marked.get(p.id) ?? (onLeave.has(p.id) ? "leave" : "present")) as Status })),
+    rows: people.map((p) => ({ id: p.id, name: p.name, gender: p.gender, rollNo: p.rollNo, status: (marked.get(p.id) ?? (onLeave.has(p.id) ? "leave" : "present")) as Status })),
   };
 }
 
@@ -102,6 +102,7 @@ export async function loadStaffAttendance(ctx: Ctx, q: Params) {
     rows: people.map((p) => ({
       staffId: p.id,
       name: p.name,
+      gender: p.gender,
       designation: p.designation,
       status: byStaff.get(p.id)?.status ?? (onLeave.has(p.id) ? "leave" : "present"),
       checkInAt: byStaff.get(p.id)?.checkInAt?.slice(0, 5) ?? "",

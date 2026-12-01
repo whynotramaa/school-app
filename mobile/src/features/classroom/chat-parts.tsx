@@ -16,6 +16,7 @@ export type ChatMessage = {
   body: string;
   authorId: string | null;
   authorName: string;
+  authorGender?: "male" | "female" | "other" | null;
   fromStaff: boolean;
   mine: boolean;
   at: string;
@@ -49,16 +50,19 @@ export function Bubble({ m, first, last, sending }: { m: ChatMessage; first: boo
   const local = m.attachments.length ? [] : m.local?.uploads ?? [];
   return (
     <View style={[s.row, m.mine && s.rowMine, { marginTop: first ? 12 : 2 }]}>
-      {!m.mine && <View style={s.avatarSlot}>{last ? <Avatar name={m.authorName} size={28} /> : null}</View>}
+      {!m.mine && <View style={s.avatarSlot}>{last ? <Avatar name={m.authorName} gender={m.authorGender} size={32} /> : null}</View>}
       <View style={[s.column, m.mine && { alignItems: "flex-end" }, sending && { opacity: 0.6 }]}>
         {first && !m.mine ? (
-          <Text v="label3" color={m.fromStaff ? "brandText" : "textTertiary"} style={s.name}>{m.authorName}{m.fromStaff ? " · Teacher" : ""}</Text>
+          <View style={s.name}>
+            <Text v="label3" color={m.fromStaff ? "textPrimary" : "textTertiary"} numberOfLines={1}>{m.authorName}</Text>
+            {m.fromStaff ? <View style={s.teacher}><Text v="label3" color="brandText">Teacher</Text></View> : null}
+          </View>
         ) : null}
         {(images.length > 0 || local.some((u) => u.type.startsWith("image/"))) && (
           <View style={[s.images, m.mine && { justifyContent: "flex-end" }]}>
             {images.map((a, i) => (
               <Press key={i} onPress={() => openUrl(a.url)} accessibilityLabel={`Open image ${a.name}`} scaleTo={0.97}>
-                <Image source={a.url ?? undefined} cacheKey={imageKey(a.url)} placeholder={placeholders[i]?.uri} placeholderContentFit="cover" style={[s.image, images.length > 1 && s.imageSmall]} contentFit="cover" transition={placeholders[i] ? 0 : 180} />
+                <Image source={a.url ? { uri: a.url, cacheKey: imageKey(a.url) } : undefined} placeholder={placeholders[i]?.uri} placeholderContentFit="cover" style={[s.image, images.length > 1 && s.imageSmall]} contentFit="cover" transition={placeholders[i] ? 0 : 180} />
               </Press>
             ))}
             {local.filter((u) => u.type.startsWith("image/")).map((u) => <Image key={u.uri} source={u.uri} style={[s.image, local.length > 1 && s.imageSmall]} contentFit="cover" />)}
@@ -195,20 +199,21 @@ const INPUT_MAX = 132;
 const useStyles = themed((c) => ({
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 12 },
   rowMine: { justifyContent: "flex-end" },
-  avatarSlot: { width: 28 },
+  avatarSlot: { width: 32 },
   column: { maxWidth: "78%", gap: 2, alignItems: "flex-start" },
-  name: { marginLeft: 14, marginBottom: 2 },
+  name: { flexDirection: "row", alignItems: "center", gap: 6, marginLeft: 14, marginBottom: 4 },
+  teacher: { paddingHorizontal: 8, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: c.brandTint },
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 22 },
   mine: { backgroundColor: c.inkFill },
-  staff: { backgroundColor: c.brandTint },
+  staff: { backgroundColor: c.brandTint, borderWidth: 1, borderColor: c.brandTint },
   theirs: { backgroundColor: c.bg, borderWidth: 1, borderColor: c.borderSubtle },
   file: { flexDirection: "row", alignItems: "center", gap: 8 },
   images: { flexDirection: "row", flexWrap: "wrap", gap: 4, maxWidth: 248 },
   image: { width: 220, height: 220, borderRadius: 18, backgroundColor: c.bgSecondary },
   imageSmall: { width: 120, height: 120 },
   poll: { width: 264, padding: 16, gap: 12, borderRadius: 22, backgroundColor: c.bg, borderWidth: 1, borderColor: c.borderSubtle },
-  day: { alignSelf: "center", marginTop: 16, marginBottom: 4, paddingHorizontal: 12, height: 26, borderRadius: 13, justifyContent: "center", backgroundColor: c.bgSecondary },
-  composer: { paddingTop: 8, paddingHorizontal: 12, backgroundColor: c.bgCanvas, gap: 8 },
+  day: { alignSelf: "center", marginTop: 20, marginBottom: 8, paddingHorizontal: 14, height: 28, borderRadius: 14, justifyContent: "center", backgroundColor: c.bg, borderWidth: 1, borderColor: c.borderSubtle },
+  composer: { paddingTop: 10, paddingHorizontal: 12, backgroundColor: c.bgCanvas, gap: 8, borderTopWidth: 1, borderTopColor: c.borderSubtle },
   tray: { gap: 8, paddingHorizontal: 4 },
   thumb: { width: 64, height: 64 },
   thumbImage: { width: 64, height: 64, borderRadius: 14 },

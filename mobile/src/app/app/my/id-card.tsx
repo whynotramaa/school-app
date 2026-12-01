@@ -28,7 +28,7 @@ export default function IdCard() {
               <View style={s.pill}><Text v="label3" style={s.pillText}>STUDENT ID</Text></View>
             </View>
             <View style={s.body}>
-              <View style={s.photo}><Avatar name={student.name} uri={student.photoUrl} size={110} /></View>
+              <View style={s.photo}><Avatar name={student.name} gender={student.gender} uri={student.photoUrl} size={110} /></View>
               <View style={{ flex: 1, gap: 8 }}>
                 <Text v="moment2" style={[serif, ink]} numberOfLines={3}>{student.name}</Text>
                 <Text v="label2" style={mute}>{[student.section ?? "No section", student.rollNo ? `Roll ${student.rollNo}` : null].filter(Boolean).join(" · ")}</Text>

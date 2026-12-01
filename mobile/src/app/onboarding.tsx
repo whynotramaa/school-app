@@ -41,7 +41,7 @@ export default function Onboarding() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bgCanvas }}>
+    <View style={{ flex: 1 }}>
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, alignItems: "flex-end", minHeight: insets.top + 56 }}>
         {!last && (
           <Press onPress={finishOnboarding} accessibilityLabel="Skip" style={{ paddingVertical: 12, paddingHorizontal: 12 }}>

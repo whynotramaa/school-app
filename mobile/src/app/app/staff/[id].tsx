@@ -23,7 +23,7 @@ export default function StaffMember() {
           <>
             <Card>
               <View style={{ alignItems: "center", gap: 8 }}>
-                <Avatar name={p.name} size={88} />
+                <Avatar name={p.name} gender={p.gender} size={88} />
                 <Text v="title1" center>{p.name}</Text>
                 <Text v="body3" color="textSecondary">{p.designation ?? "Staff"}{p.role ? ` · ${ROLES[p.role]}` : ""}</Text>
                 {p.status !== "active" && <Pill status={p.status === "left" ? "rejected" : "pending"} label={p.status === "left" ? "Former staff" : "On leave"} />}

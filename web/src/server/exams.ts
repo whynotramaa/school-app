@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
-import { forbidden, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { enrollments, examSubjects, exams, gradingScales, marks, students, subjectEnrollments, subjects, teachingAssignments } from "@/db/schema";
 import { ACADEMIC } from "@campus/core/roles";
@@ -25,9 +25,6 @@ export async function canViewSection(ctx: Ctx, sectionId: string) {
   return !!section && !!ctx.staffId && section.classTeacherId === ctx.staffId;
 }
 
-export async function requireSectionView(ctx: Ctx, sectionId: string) {
-  if (!(await canViewSection(ctx, sectionId))) forbidden();
-}
 
 export async function viewableSections(ctx: Ctx) {
   const all = await getSections(ctx.schoolId);

@@ -8,7 +8,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type Props = Omit<PressableProps, "style" | "children"> & { style?: StyleProp<ViewStyle>; children: ReactNode; scaleTo?: number; feedback?: "tap" | "select" | "none" };
 
-export function Press({ style, children, scaleTo = 0.97, feedback = "none", onPressIn, onPressOut, onPress, disabled, ...props }: Props) {
+export function Press({ style, children, scaleTo = 0.97, feedback = "none", onPressIn, onPressOut, onPress, disabled, dim = true, ...props }: Props & { dim?: boolean }) {
   const scale = useSharedValue(1);
   const reduced = useReducedMotion();
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
@@ -32,7 +32,7 @@ export function Press({ style, children, scaleTo = 0.97, feedback = "none", onPr
         if (feedback !== "none") haptic[feedback]();
         onPress?.(e);
       }}
-      style={[style, animated, disabled && { opacity: 0.5 }]}
+      style={[style, animated, disabled && dim && { opacity: 0.5 }]}
     >
       {children}
     </AnimatedPressable>

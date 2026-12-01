@@ -11,6 +11,7 @@ export const stackOptions = (c: Colors) =>
     headerBackButtonDisplayMode: "minimal",
     contentStyle: { backgroundColor: c.bgCanvas },
     animation: "default",
+    freezeOnBlur: true,
   }) as const;
 
 export const go = (href: string) => router.push(href as Href);

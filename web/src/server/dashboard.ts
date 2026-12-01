@@ -82,12 +82,12 @@ export async function absentStaffToday(ctx: Ctx) {
   const today = todayIso();
   const [marked, onLeave] = await Promise.all([
     db
-      .select({ id: staff.id, name: staff.name })
+      .select({ id: staff.id, name: staff.name, gender: staff.gender })
       .from(staffAttendance)
       .innerJoin(staff, eq(staffAttendance.staffId, staff.id))
       .where(and(eq(staffAttendance.schoolId, ctx.schoolId), eq(staffAttendance.on, today), inArray(staffAttendance.status, ["absent", "leave"]))),
     db
-      .select({ id: staff.id, name: staff.name })
+      .select({ id: staff.id, name: staff.name, gender: staff.gender })
       .from(staffLeaves)
       .innerJoin(staff, eq(staffLeaves.staffId, staff.id))
       .where(and(eq(staffLeaves.schoolId, ctx.schoolId), eq(staffLeaves.status, "approved"), lte(staffLeaves.startsOn, today), gte(staffLeaves.endsOn, today))),

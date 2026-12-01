@@ -15,6 +15,7 @@ import { normalizePhone } from "@/server/people";
 import { ownedIds } from "@/server/scoped";
 
 const role = z.enum(STAFF_ROLES as [string, ...string[]]);
+const gender = z.enum(["female", "male", "other"]).nullable().optional().or(z.literal("").transform(() => null));
 const email = z.preprocess((v) => (v ? String(v).trim().toLowerCase() : null), z.email("Enter a valid email").nullable());
 
 async function invite(schoolId: string, address: string, roleName: string) {
@@ -23,7 +24,7 @@ async function invite(schoolId: string, address: string, roleName: string) {
 
 export const addStaff = action(
   [...LEADERS, "office"],
-  z.object({ name: requiredText("Enter a name"), email, phone: optionalText, designation: optionalText, joinedOn: optionalDate, role, sendInvite: z.preprocess((v) => v === "on", z.boolean()) }),
+  z.object({ name: requiredText("Enter a name"), gender, email, phone: optionalText, designation: optionalText, joinedOn: optionalDate, role, sendInvite: z.preprocess((v) => v === "on", z.boolean()) }),
   async ({ role: roleName, sendInvite, ...values }, ctx) => {
     if (roleName === "owner" && ctx.role !== "owner") throw new UserError("Only the owner can add another owner.");
     if (sendInvite && !values.email) throw new UserError("Add an email address to send an invitation.");
@@ -36,7 +37,7 @@ export const addStaff = action(
 
 export const updateStaff = action(
   [...LEADERS, "office"],
-  z.object({ id: uuid, name: requiredText("Enter a name"), email, phone: optionalText, designation: optionalText, joinedOn: optionalDate }),
+  z.object({ id: uuid, name: requiredText("Enter a name"), gender, email, phone: optionalText, designation: optionalText, joinedOn: optionalDate }),
   async ({ id, ...values }, ctx) => {
     const updated = await db.update(staff).set({ ...values, phone: normalizePhone(values.phone) }).where(and(eq(staff.id, id), eq(staff.schoolId, ctx.schoolId))).returning({ id: staff.id });
     if (!updated.length) throw new UserError("That staff member no longer exists.");

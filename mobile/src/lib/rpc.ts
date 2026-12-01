@@ -1,4 +1,4 @@
-import { File } from "expo-file-system";
+import { File as FsFile } from "expo-file-system";
 import type { Api } from "@/server/api";
 import type { ActionResult, Jsonify } from "@campus/core/result";
 import { API_URL, authClient } from "./auth";
@@ -27,7 +27,7 @@ function toForm(input: Record<string, unknown>) {
   const form = new FormData();
   const put = (key: string, value: unknown) => {
     if (value === undefined) return;
-    if (isUpload(value)) form.append(key, new File(value.uri) as unknown as Blob, value.name);
+    if (isUpload(value)) form.append(key, new FsFile(value.uri) as unknown as Blob, value.name);
     else if (typeof value === "string") form.append(key, value);
     else form.append(key, `json:${JSON.stringify(value)}`);
   };

@@ -19,7 +19,6 @@ export const figure: TextStyle = { fontFamily: "SeasonMix-600" };
 
 export const EASE_OUT = Easing.bezier(...EASING.out);
 export const EASE_IN_OUT = Easing.bezier(...EASING.inOut);
-export const EASE_SHEET = Easing.bezier(...EASING.drawer);
 
 export function useColors(): Colors {
   return COLORS[useColorScheme() === "dark" ? "dark" : "light"];

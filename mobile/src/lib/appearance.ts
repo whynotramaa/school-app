@@ -8,10 +8,12 @@ const KEY = "campus.appearance";
 let pref: AppearancePref = "light";
 const listeners = new Set<() => void>();
 
-function apply(next: AppearancePref) {
+function apply(next: AppearancePref, defer = false) {
   pref = next;
-  Appearance.setColorScheme(next === "system" ? "unspecified" : next);
   listeners.forEach((l) => l());
+  const scheme = () => pref === next && Appearance.setColorScheme(next === "system" ? "unspecified" : next);
+  if (defer) requestAnimationFrame(() => setTimeout(scheme, 0));
+  else scheme();
 }
 
 apply("light");
@@ -22,7 +24,7 @@ export async function initAppearance() {
 }
 
 export function setAppearance(next: AppearancePref) {
-  apply(next);
+  apply(next, true);
   void SecureStore.setItemAsync(KEY, next).catch(() => undefined);
 }
 

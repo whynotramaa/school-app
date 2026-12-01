@@ -1,4 +1,4 @@
-import { ACADEMIC, CLASSWORK, DRIVING, FINANCE, LEADERS, RECORDS, ROLE_KEYS, STAFF_ROLES, TEACHING, TRANSPORT, type Role } from "./roles";
+import { OWNERS, ACADEMIC, CLASSWORK, DRIVING, FINANCE, LEADERS, RECORDS, ROLE_KEYS, STAFF_ROLES, TEACHING, TRANSPORT, type Role } from "./roles";
 
 export type NavItem = { href: string; label: string; icon: string; roles: readonly Role[]; keywords?: string };
 export type NavSection = { title?: string; items: NavItem[] };
@@ -7,7 +7,7 @@ const ALL = ROLE_KEYS;
 const STAFF = STAFF_ROLES;
 
 export const NAV: NavSection[] = [
-  { items: [{ href: "/app", label: "Home", icon: "home", roles: ALL }] },
+  { items: [{ href: "/app", label: "Home", icon: "home", roles: ALL }, { href: "/app/audit", label: "Audit log", icon: "eye", roles: OWNERS, keywords: "history changes who approved scanned booked activity" }] },
   {
     title: "Daily",
     items: [
@@ -60,7 +60,6 @@ export const NAV: NavSection[] = [
     title: "School",
     items: [
       { href: "/app/setup", label: "Setup", icon: "settings", roles: ACADEMIC, keywords: "profile years grades sections subjects rooms" },
-      { href: "/app/audit", label: "Audit log", icon: "eye", roles: LEADERS, keywords: "history changes" },
     ],
   },
 ];

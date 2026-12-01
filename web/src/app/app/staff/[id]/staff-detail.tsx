@@ -8,10 +8,11 @@ import { RowMenu } from "@/components/kit/row-menu";
 import { useAction } from "@/components/kit/use-action";
 import { formatBs } from "@campus/core/bs";
 import { ROLES, roleOptions, type Role } from "@campus/core/roles";
+import { GENDER_OPTIONS, type Gender } from "@campus/core/students";
 import { assignTeaching, changeRole, sendStaffInvite, setStaffStatus, unassignTeaching, updateStaff } from "../actions";
 
 type Option = { value: string; label: string };
-type Person = { id: string; name: string; email: string | null; phone: string | null; designation: string | null; joinedOn: string | null; status: "active" | "on_leave" | "left"; role: Role | null; alsoTeaches?: boolean; access: "member" | "invited" | "none" };
+type Person = { id: string; name: string; gender: Gender | null; email: string | null; phone: string | null; designation: string | null; joinedOn: string | null; status: "active" | "on_leave" | "left"; role: Role | null; alsoTeaches?: boolean; access: "member" | "invited" | "none" };
 
 export function StaffDetail({ person, isSelf, canManage, isOwner, classTeacherOf, assignments, sectionOptions, subjectOptions }: {
   person: Person;
@@ -112,6 +113,7 @@ export function StaffDetail({ person, isSelf, canManage, isOwner, classTeacherOf
               <TextField name="name" label="Full name" defaultValue={person.name} error={errors.name} required />
               <TextField name="designation" label="Designation" defaultValue={person.designation ?? ""} />
             </div>
+            <Select name="gender" label="Gender" placeholder="Not set" defaultValue={person.gender ?? ""} options={GENDER_OPTIONS} />
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField name="email" type="email" label="Email" defaultValue={person.email ?? ""} error={errors.email} />
               <TextField name="phone" type="tel" label="Mobile" defaultValue={person.phone ?? ""} />

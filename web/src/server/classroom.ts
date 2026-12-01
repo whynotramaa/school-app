@@ -2,7 +2,7 @@ import "server-only";
 import { forbidden } from "next/navigation";
 import { and, asc, count, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { classMessages, classPosts, classVotes, enrollments, gradeSubjects, homework, staff, subjects, teachingAssignments } from "@/db/schema";
+import { classMessages, classPosts, classVotes, enrollments, gradeSubjects, homework, staff, students, subjects, teachingAssignments } from "@/db/schema";
 import { addDays, todayIso } from "@campus/core/bs";
 import { ACADEMIC } from "@campus/core/roles";
 import type { Ctx } from "@/server/context";
@@ -167,6 +167,14 @@ export async function loadChat(ctx: Ctx, sectionId: string, channel?: string) {
         db.select({ postId: classVotes.postId, userId: classVotes.userId, choice: classVotes.choice }).from(classVotes).where(inArray(classVotes.postId, pollIds)),
       ])
     : [[], []];
+  const authors = [...new Set(rows.flatMap((m) => (m.userId ? [m.userId] : [])))];
+  const [staffGenders, studentGenders] = authors.length
+    ? await Promise.all([
+        db.select({ userId: staff.userId, gender: staff.gender }).from(staff).where(and(eq(staff.schoolId, ctx.schoolId), inArray(staff.userId, authors))),
+        db.select({ userId: students.userId, gender: students.gender }).from(students).where(and(eq(students.schoolId, ctx.schoolId), inArray(students.userId, authors))),
+      ])
+    : [[], []];
+  const genderOf = new Map([...staffGenders, ...studentGenders].flatMap((r) => (r.userId ? [[r.userId, r.gender] as const] : [])));
   const messages = await Promise.all(
     rows.reverse().map(async (m) => {
       const poll = m.postId ? polls.find((p) => p.id === m.postId) : undefined;
@@ -176,6 +184,7 @@ export async function loadChat(ctx: Ctx, sectionId: string, channel?: string) {
         body: m.body,
         authorId: m.userId,
         authorName: m.authorName,
+        authorGender: (m.userId && genderOf.get(m.userId)) || null,
         fromStaff: m.fromStaff,
         mine: m.userId === ctx.userId,
         at: m.createdAt.toISOString(),

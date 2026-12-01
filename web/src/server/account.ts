@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { and, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
-import { invitation, organization } from "@/db/schema";
+import { invitation, organization, staff, students } from "@/db/schema";
 import type { ActionResult } from "@campus/core/result";
 import { ROLES, type Role } from "@campus/core/roles";
 import { loadSchoolContext } from "@/server/context";
@@ -21,8 +21,13 @@ async function state() {
     .innerJoin(organization, eq(invitation.organizationId, organization.id))
     .where(and(eq(invitation.email, user.email.toLowerCase()), eq(invitation.status, "pending"), gt(invitation.expiresAt, new Date())));
   const role = ctx.school ? ctx.role : null;
+  const [person] = ctx.school && ctx.studentId
+    ? await db.select({ gender: students.gender }).from(students).where(eq(students.id, ctx.studentId))
+    : ctx.school && ctx.staffId
+      ? await db.select({ gender: staff.gender }).from(staff).where(eq(staff.id, ctx.staffId))
+      : [];
   return {
-    user: { id: user.id, name: user.name, email: user.email, image: user.image ?? null },
+    user: { id: user.id, name: user.name, email: user.email, image: user.image ?? null, gender: person?.gender ?? null },
     memberships: ctx.memberships.map((m) => ({ schoolId: m.schoolId, name: m.name, role: m.role as Role, roleLabel: ROLES[m.role as Role] ?? m.role })),
     school: ctx.school,
     role,

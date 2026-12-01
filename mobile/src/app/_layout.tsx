@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useColorScheme } from "react-native";
-import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from "expo-router";
+import { useColorScheme, View } from "react-native";
+import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider, type ErrorBoundaryProps } from "expo-router";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -15,9 +15,19 @@ import { initAppearance } from "~/lib/appearance";
 import { queryClient, useLoad } from "~/lib/query";
 import { RpcError } from "~/lib/rpc";
 import { stackOptions } from "~/lib/navigation";
-import { DialogHost, EASE_OUT, FONTS, ToastHost, useColors } from "~/ui";
+import { Button, Canvas, DialogHost, EASE_OUT, FONTS, Problem, ToastHost, useColors } from "~/ui";
 
 SplashScreen.preventAutoHideAsync();
+
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <Canvas>
+      <View style={{ flex: 1, justifyContent: "center", padding: 20 }}>
+        <Problem art="plug" title="Campus hit a snag" body={error.message || "Something broke while opening this screen. Trying again usually fixes it."} actions={<Button label="Try again" icon="refresh" onPress={() => void retry()} />} />
+      </View>
+    </Canvas>
+  );
+}
 
 export default function Root() {
   return (
@@ -68,7 +78,7 @@ function Shell() {
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.bgCanvas, card: c.bgCanvas, text: c.textPrimary, border: c.borderSubtle, primary: c.brand } }}>
       <StatusBar style={dark ? "light" : "dark"} />
       {ready && (
-        <Stack screenOptions={stackOptions(c)}>
+        <Stack screenOptions={stackOptions(c)} screenLayout={({ route, children }) => (route.name === "app" ? children : <Canvas>{children}</Canvas>)}>
           <Stack.Protected guard={!signedIn && !onboarded}>
             <Stack.Screen name="onboarding" options={{ headerShown: false, animation: "fade" }} />
           </Stack.Protected>

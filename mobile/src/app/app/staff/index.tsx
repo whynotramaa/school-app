@@ -28,7 +28,7 @@ export default function Staff() {
             title={r.name}
             subtitle={[r.designation, r.role ? ROLES[r.role] : null].filter(Boolean).join(" · ") || "Staff"}
             meta={r.status === "on_leave" ? "On long leave" : r.phone}
-            leading={<Avatar name={r.name} size={40} />}
+            leading={<Avatar name={r.name} gender={r.gender} size={40} />}
             trailing={<Pill status={ACCESS[r.access][0]} label={ACCESS[r.access][1]} />}
             onPress={() => go(`/app/staff/${r.id}`)}
             last={last}

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
+import { Art } from "./art";
 import { Icon } from "./icon";
 import { Press } from "./press";
 import { Text } from "./text";
@@ -10,12 +11,13 @@ export function Card({ children, style, padded = true }: { children: ReactNode; 
   return <View style={[s.card, padded && s.padded, style]}>{children}</View>;
 }
 
-export function Section({ title, action, children, description }: { title?: string; description?: string; action?: ReactNode; children: ReactNode }) {
+export function Section({ title, action, children, description, art }: { title?: string; description?: string; action?: ReactNode; children: ReactNode; art?: string }) {
   const s = useStyles();
   return (
     <View style={s.section}>
       {(title || action) && (
-        <View style={s.head}>
+        <View style={[s.head, !!art && { alignItems: "center" }]}>
+          {art ? <Art name={art} size={36} pop /> : null}
           <View style={{ flex: 1, gap: 4 }}>
             {title && <Text v="title1" accessibilityRole="header">{title}</Text>}
             {description && <Text v="body3" color="textSecondary">{description}</Text>}

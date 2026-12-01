@@ -29,7 +29,7 @@ export default function Album() {
     <>
       <ScreenBar title={d.album.title} headerRight={d.canManage ? () => <IconButton icon="trash" label="Remove album" onPress={() => confirm("Remove this album?", "All its photos are deleted.", "Remove", () => removeAlbum.run({ id }))} /> : undefined} />
       <FlatList
-        style={{ flex: 1, backgroundColor: c.bgCanvas }}
+        style={{ flex: 1 }}
         contentContainerStyle={{ padding: 16, gap: 4, paddingBottom: 48 }}
         columnWrapperStyle={{ gap: 4 }}
         contentInsetAdjustmentBehavior="automatic"

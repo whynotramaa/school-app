@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     authInterrupts: true,
+    staleTimes: { dynamic: 30 },
     serverActions: { bodySizeLimit: "12mb" },
   },
   async headers() {

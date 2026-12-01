@@ -17,7 +17,7 @@ export default function Gallery() {
     <>
       <ScreenBar title="Gallery" headerRight={d.canManage ? () => <IconButton icon="plus" label="New album" onPress={() => create.show()} /> : undefined} />
       <FlatList
-        style={{ flex: 1, backgroundColor: c.bgCanvas }}
+        style={{ flex: 1 }}
         contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }}
         columnWrapperStyle={{ gap: 12 }}
         contentInsetAdjustmentBehavior="automatic"

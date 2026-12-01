@@ -59,7 +59,7 @@ function Sheet({ d, set }: { d: Data; set: (p: { section?: string; on?: string; 
           {shown.map((r, i) => (
             <View key={r.id} style={[s.row, i > 0 && s.rule, TINT[marks[r.id]] && { backgroundColor: c[TINT[marks[r.id]]!] }]}>
               <View style={s.who}>
-                <Avatar name={r.name} size={36} />
+                <Avatar name={r.name} gender={r.gender} size={36} />
                 <View style={{ flex: 1 }}>
                   <Text v="label1" numberOfLines={1}>{r.name}</Text>
                   {r.rollNo !== null && <Text v="label3" color="textTertiary">Roll {r.rollNo}</Text>}

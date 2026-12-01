@@ -30,9 +30,8 @@ Owners and principals see every module. Only they can:
 - Invite staff, change a staff role, and deactivate staff.
 - Add academic years and set the current year.
 - Edit the school profile and staff leave types.
-- Read and export the audit log.
 
-Only an owner can make someone an owner or a principal.
+Only an owner can make someone an owner or a principal, and only an owner can read and export the audit log. The log records every change any role makes through the app, including approvals, QR scans, bookings and substitute classes.
 
 ## Coordinator
 

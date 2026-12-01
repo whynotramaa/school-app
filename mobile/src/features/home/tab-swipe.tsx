@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 
 const ORDER = ["index", "menu", "notices", "space"];
@@ -13,5 +14,11 @@ export function TabSwipe({ route, navigation, children }: { route: { name: strin
       const next = ORDER[ORDER.indexOf(route.name) + (e.translationX < 0 ? 1 : -1)];
       if (next) navigation.navigate(next);
     });
-  return <GestureDetector gesture={pan}>{children}</GestureDetector>;
+  return (
+    <GestureDetector gesture={pan}>
+      <View collapsable={false} style={{ flex: 1 }}>
+        {children}
+      </View>
+    </GestureDetector>
+  );
 }

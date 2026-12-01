@@ -53,7 +53,7 @@ export function Sheet({ open, onClose, title, description, children, footer, scr
         <KeyboardAvoidingView behavior="padding" style={s.dock} pointerEvents="box-none">
           <Animated.View style={[s.panel, panel]} accessibilityViewIsModal>
             <GestureDetector gesture={pan}>
-              <View style={s.grabZone}>
+              <View collapsable={false} style={s.grabZone}>
                 <View style={s.grabber} />
                 {title && <Text v="title1" accessibilityRole="header">{title}</Text>}
                 {description && <Text v="body2" color="textSecondary">{description}</Text>}

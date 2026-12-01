@@ -67,7 +67,7 @@ export default function Thread() {
 }
 
 const useStyles = themed((c) => ({
-  page: { flex: 1, backgroundColor: c.bgCanvas },
+  page: { flex: 1 },
   list: { padding: 16, gap: 16 },
   head: { gap: 8, marginBottom: 8 },
   bubbleWrap: { alignItems: "flex-start", gap: 4, maxWidth: "85%" },

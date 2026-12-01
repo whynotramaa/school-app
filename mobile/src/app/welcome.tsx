@@ -21,7 +21,7 @@ export default function Welcome() {
   const invites = account.data?.invites ?? [];
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bgCanvas }}>
+    <View style={{ flex: 1 }}>
     <KeyboardAwareScrollView bottomOffset={24} style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 40, gap: 32 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={{ gap: 20, alignItems: "center" }}>
         <Text v="moment1" center accessibilityRole="header" style={{ lineHeight: 50 }}>{invites.length ? "You're invited" : "No school yet"}</Text>

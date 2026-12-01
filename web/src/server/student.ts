@@ -20,7 +20,7 @@ async function me(ctx: Ctx) {
     db.select({ sectionId: enrollments.sectionId, rollNo: enrollments.rollNo }).from(enrollments).where(and(eq(enrollments.studentId, ctx.studentId), eq(enrollments.yearId, ctx.year.id))),
   ]);
   const section = placed ? (await getSections(ctx.schoolId)).find((s) => s.id === placed.sectionId) : undefined;
-  return { id: student.id, name: student.name, admissionNo: student.admissionNo, photoKey: student.photoKey, rollNo: placed?.rollNo ?? null, section: section ?? null };
+  return { id: student.id, name: student.name, gender: student.gender, admissionNo: student.admissionNo, photoKey: student.photoKey, rollNo: placed?.rollNo ?? null, section: section ?? null };
 }
 
 async function todaySlots(ctx: Ctx, sectionId: string | undefined, on: string) {
@@ -53,11 +53,12 @@ export async function loadMyHome(ctx: Ctx) {
     fileUrl(self.photoKey),
   ]);
   return {
-    student: { name: self.name, firstName: self.name.split(" ")[0], admissionNo: self.admissionNo, rollNo: self.rollNo, section: self.section?.label ?? null, photoUrl },
+    student: { name: self.name, gender: self.gender, firstName: self.name.split(" ")[0], admissionNo: self.admissionNo, rollNo: self.rollNo, section: self.section?.label ?? null, photoUrl },
     today: slots,
     due: due.reverse().map((h) => ({ id: h.id, title: h.title, dueOn: h.dueOn, subject: h.subject })),
     attendance: { pct: month.pct, absent: month.absent, late: month.late },
     owing: fees.owing,
+    nextDue: fees.nextDue,
     notices: notices.slice(0, 3).map((n) => ({ id: n.id, title: n.title, emergency: n.emergency, publishedAt: n.publishedAt })),
     events: events.map((e) => ({ id: e.id, kind: e.kind, title: e.title, startsOn: e.startsOn, endsOn: e.endsOn })),
   };

@@ -3,8 +3,6 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { grades, rooms, sections, staff, subjects, timetableSlots } from "@/db/schema";
 
-export type SlotView = Awaited<ReturnType<typeof loadSlots>>[number];
-
 export function loadSlots(schoolId: string, yearId: string, filter: { sectionId?: string; staffId?: string }) {
   return db
     .select({

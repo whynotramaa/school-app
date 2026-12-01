@@ -39,10 +39,10 @@ export const TEACHING: Role[] = ["owner", "principal", "coordinator", "teacher"]
 export const CLASSWORK: Role[] = ["coordinator", "teacher"];
 export const TRANSPORT: Role[] = ["owner", "principal", "transport"];
 export const DRIVING: Role[] = ["driver"];
-export const STUDENTS: Role[] = ["student"];
 export const CLASSROOM: Role[] = [...CLASSWORK, "student"];
 
 export const roleOptions = (isOwner: boolean) => STAFF_ROLES.filter((r) => isOwner || (r !== "owner" && r !== "principal")).map((r) => ({ value: r, label: ROLES[r] }));
 
 export const parseRoles = (value: string | null | undefined): Role[] => (value ?? "").split(",").map((r) => r.trim()).filter((r): r is Role => r in ROLES);
 export const joinRoles = (role: Role, alsoTeaches: boolean) => (alsoTeaches && (role === "owner" || role === "principal") ? `${role},teacher` : role);
+export const OWNERS: Role[] = ["owner"];

@@ -44,13 +44,14 @@ export async function studentFees(ctx: Ctx, studentId: string, limit = 5) {
   const [recent, [owing]] = await Promise.all([
     db.select().from(invoices).where(scope).orderBy(desc(invoices.number)).limit(limit),
     db
-      .select({ amount: sql<number>`coalesce(sum(${invoices.total} - ${invoices.paid}), 0)`.mapWith(Number) })
+      .select({ amount: sql<number>`coalesce(sum(${invoices.total} - ${invoices.paid}), 0)`.mapWith(Number), nextDue: sql<string | null>`min(${invoices.dueOn}) filter (where ${invoices.total} > ${invoices.paid})` })
       .from(invoices)
       .where(and(scope, ne(invoices.status, "void"))),
   ]);
   const today = todayIso();
   return {
     owing: owing.amount,
+    nextDue: owing.amount > 0 ? owing.nextDue : null,
     invoices: recent.map((inv) => ({ id: inv.id, number: inv.number, period: `${MONTH_OPTIONS[inv.bsMonth - 1].label} ${inv.bsYear}`, total: inv.total, paid: inv.paid, dueOn: inv.dueOn, status: displayStatus(inv.status, inv.dueOn, today) })),
   };
 }

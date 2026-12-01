@@ -6,6 +6,7 @@ import { Avatar, Button, Checkbox, Chip, DataTable, EmptyState, SearchField, Sel
 import { BsDateField } from "@/components/kit/fields";
 import { FormDialog } from "@/components/kit/form-dialog";
 import { ROLES, roleOptions, type Role } from "@campus/core/roles";
+import { GENDER_OPTIONS } from "@campus/core/students";
 import { addStaff } from "./actions";
 
 type Row = { id: string; name: string; email: string | null; phone: string | null; designation: string | null; status: "active" | "on_leave" | "left"; role: Role | null; access: "member" | "invited" | "none" };
@@ -31,6 +32,7 @@ export function StaffClient({ rows, isOwner }: { rows: Row[]; isOwner: boolean }
             <TextField name="name" label="Full name" error={errors.name} required autoFocus />
             <TextField name="designation" label="Designation" placeholder="Science teacher" error={errors.designation} />
           </div>
+          <Select name="gender" label="Gender" placeholder="Not set" options={GENDER_OPTIONS} />
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField name="email" type="email" label="Email" icon="mail" placeholder="teacher@school.edu.np" error={errors.email} />
             <TextField name="phone" type="tel" label="Mobile" icon="phone" placeholder="98XXXXXXXX" error={errors.phone} />

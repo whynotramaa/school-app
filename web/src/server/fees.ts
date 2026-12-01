@@ -188,6 +188,7 @@ export async function loadDues(ctx: Ctx) {
     .select({
       studentId: students.id,
       student: students.name,
+      gender: students.gender,
       admissionNo: students.admissionNo,
       section: sql<string | null>`${grades.name} || ' ' || ${sections.name}`,
       outstanding: sum(sql`${invoices.total} - ${invoices.paid}`),

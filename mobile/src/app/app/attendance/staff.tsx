@@ -32,7 +32,7 @@ export default function StaffAttendance() {
                   return (
                     <View key={r.staffId} style={{ padding: 16, gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.borderSubtle, backgroundColor: tint ? c[tint] : undefined }}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                        <Avatar name={r.name} size={36} />
+                        <Avatar name={r.name} gender={r.gender} size={36} />
                         <View style={{ flex: 1 }}>
                           <Text v="label1">{r.name}</Text>
                           {r.designation && <Text v="label3" color="textTertiary">{r.designation}</Text>}

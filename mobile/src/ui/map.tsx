@@ -57,7 +57,7 @@ export function OsmMap({ stops = [], buses = [], draft, onPick, height = 300 }: 
     <View style={[s.box, { height }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessible={!onPick} accessibilityLabel={`Map showing ${stops.length} stops${buses.length ? ` and ${buses.length} buses` : ""}`}>
       {port && view && (
         <GestureDetector gesture={onPick ? Gesture.Exclusive(pan, tap) : pan}>
-          <Animated.View style={[{ position: "absolute", left: -MARGIN, top: -MARGIN, width: W, height: H }, layer]}>
+          <Animated.View collapsable={false} style={[{ position: "absolute", left: -MARGIN, top: -MARGIN, width: W, height: H }, layer]}>
             {port.tiles.map((t) => (
               <Image key={t.key} source={{ uri: t.src, headers: { "User-Agent": "CampusSchoolApp/1.0" } }} style={{ position: "absolute", left: t.x, top: t.y, width: 256, height: 256 }} cachePolicy="disk" transition={120} />
             ))}

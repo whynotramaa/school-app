@@ -30,7 +30,7 @@ export default function Search() {
   };
   const hits = useLoad("search.query", { q }, { enabled: q.length >= 2 });
   return (
-    <View style={{ flex: 1, backgroundColor: c.bgCanvas, padding: 20, gap: 20 }}>
+    <View style={{ flex: 1, padding: 20, gap: 20 }}>
       <Stack.Screen options={{ headerRight: scan ? () => <IconButton icon="camera" label="Scan a student ID card" onPress={() => setScanning(true)} /> : undefined }} />
       <Scanner open={scanning} title="Scan ID card" hint="Point at the QR on a student's ID card or phone to open their record." onScan={(code) => void open(code)} onClose={() => setScanning(false)} />
       <TextField value={text} onChangeText={setText} placeholder="Search students and staff" icon="search" autoFocus autoCorrect={false} returnKeyType="search" accessibilityLabel="Search students and staff" />

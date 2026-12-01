@@ -98,3 +98,22 @@ Centered profile header: avatar 88, name `headline3`, email `body3`, role + scho
 ## Motion
 
 Entering: `FadeInDown` 320ms `EASE_OUT` with 40ms stagger per section, max 5 staggered items. Press: scale 0.97. Respect `useReducedMotion`. Nothing loops.
+
+## Illustration layer (added 2026-12-01)
+
+The layout above stays. Playfulness comes from objects and texture, never from tinted surfaces.
+
+- `Art` (`src/ui/art.tsx`) draws soft 3D module objects in the Airbnb category-icon style, keyed by Pika icon name (clipboard, cap, calendar, book, file, wallet, megaphone, message, ticket, bus, users, user, door, shield, award, chart, trend, check-circle, grid, route, leaf, clock, settings, eye, idcard, edit, image, lock, search, sun, moon). Unknown names fall back to the line icon. Objects stand alone. Never put them on a colored tile.
+- `Halftone` is the one shader: a dot field fading out of a card corner. Use it on hero cards, featured tiles and emergency notices only, at 0.3 to 0.35 opacity, in `brand` or `error`. Its parent needs `overflow: "hidden"`.
+- `Spot` is a module object on a plotter line ground with a few doodle marks. `Empty` and the driver card use it.
+- Line icons stay for rows, menus, buttons and the tab bar.
+- `Section`, `Stat`/`Tile` and `FactRow` items take an `art` name and show the object beside the title, label or count.
+- `DateStamp` is a Bikram Sambat day and month block for dated cards (notices, homework, events).
+- Do not put a row of shortcut icons above the Home hero. The user rejected it.
+- `Wallpaper` is a sparse school doodle pattern (2.6 stroke, 3% opacity). `Canvas` draws it behind every screen through `screenLayout` on the root and app stacks; tab scenes and pages stay transparent. Do not give a screen its own `bgCanvas` background.
+- No handwritten fonts. Pecita was tried and removed; copy stays plain and professional.
+- `subjectArt(name)` maps a subject name to its object (math, flask, nepali, english, globe, palette, heart, ball, laptop, music, coins, scroll, atom, leaf, fallback book). Use it wherever a subject appears.
+- `Avatar` without a photo draws a cartoon mascot (`Face`): eight male and eight female archetypes (scientist, astronaut, painter, pilot, musician, athlete, scholar, explorer), picked from the person's `gender` and a name hash, both sets when gender is unknown. Pass `gender` whenever the loader has it. Archetypes only, never likenesses of real people.
+- Motion: `Art pop` springs an object in, `useWiggle` tilts an object while its card is pressed, `Count` counts numbers up. All respect reduced motion.
+- Loading is `SkeletonList` (shimmer, shaped like a hero card and a row card). Errors use `Problem` (offline, 403, 404, server), `app/+not-found.tsx` and the root `ErrorBoundary`.
+- Timetable periods render as `PeriodCard` (time column, subject object, Now state with halftone).

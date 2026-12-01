@@ -1,6 +1,9 @@
 import "server-only";
+import { after } from "next/server";
 import { z } from "zod";
 import { requireSchool, type Ctx } from "@/server/context";
+import { recordAction } from "@/server/audit";
+import { AUDIT_SKIP } from "@campus/core/audit";
 import type { Role } from "@campus/core/roles";
 
 import type { ActionResult } from "@campus/core/result";
@@ -8,6 +11,7 @@ import type { ActionResult } from "@campus/core/result";
 export class UserError extends Error {}
 
 export const actionRoles = new WeakMap<object, readonly Role[] | null>();
+export const reads = new WeakSet<object>();
 
 export function action<S extends z.ZodType, R>(
   roles: readonly Role[] | null,
@@ -23,7 +27,12 @@ export function action<S extends z.ZodType, R>(
       return { ok: false, error: "Check the highlighted fields.", fieldErrors };
     }
     try {
-      return { ok: true, data: await run(parsed.data, ctx) };
+      const data = await run(parsed.data, ctx);
+      if (!reads.has(fn)) after(async () => {
+        const name = (await import("@/server/api")).actionName(fn);
+        if (!AUDIT_SKIP.has(name)) await recordAction(ctx, name, parsed.data, data);
+      });
+      return { ok: true, data };
     } catch (error) {
       if (error instanceof UserError) return { ok: false, error: error.message };
       if (isUniqueViolation(error)) return { ok: false, error: "That already exists. Use a different name or number." };

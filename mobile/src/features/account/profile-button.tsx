@@ -6,7 +6,7 @@ export function ProfileButton() {
   const { user } = useSchool();
   return (
     <Press onPress={() => go("/app/account")} accessibilityLabel="Your profile and settings" hitSlop={8}>
-      <Avatar name={user.name || user.email} uri={user.image} size={44} />
+      <Avatar name={user.name || user.email} gender={user.gender} uri={user.image} size={44} />
     </Press>
   );
 }

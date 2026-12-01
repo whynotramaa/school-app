@@ -43,7 +43,7 @@ export default function Students() {
             title={r.name}
             subtitle={`${r.section ?? "Not placed"}${r.rollNo ? ` · Roll ${r.rollNo}` : ""} · ${r.admissionNo}`}
             meta={r.guardian ? `${r.guardian}${r.phone ? ` · ${r.phone}` : ""}` : null}
-            leading={<Avatar name={r.name} size={40} />}
+            leading={<Avatar name={r.name} gender={r.gender} size={40} />}
             trailing={r.status !== "active" ? <Pill status={STUDENT_STATUS[r.status].pill} label={STUDENT_STATUS[r.status].label} /> : undefined}
             onPress={() => go(`/app/students/${r.id}`)}
             last={last}

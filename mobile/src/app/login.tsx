@@ -118,7 +118,7 @@ export default function Login() {
   const open = kb > 0;
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bgCanvas }}>
+    <View style={{ flex: 1 }}>
       <ScrollView
         ref={scroll}
         onContentSizeChange={() => open && scroll.current?.scrollToEnd({ animated: false })}

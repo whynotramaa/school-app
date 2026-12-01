@@ -36,7 +36,7 @@ export default function Account() {
     <Page title="You">
       <Enter i={1}>
         <View style={{ alignItems: "center", gap: 16 }}>
-          <Avatar name={user.name || user.email} uri={user.image} size={88} />
+          <Avatar name={user.name || user.email} gender={user.gender} uri={user.image} size={88} />
           <View style={{ alignItems: "center", gap: 4 }}>
             <Text v="headline3" center>{user.name || "Your account"}</Text>
             <Text v="body3" color="textSecondary" center>{user.email}</Text>

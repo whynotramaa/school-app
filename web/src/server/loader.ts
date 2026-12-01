@@ -2,7 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import type { Role } from "@campus/core/roles";
-import { action, UserError } from "@/server/action";
+import { action, reads, UserError } from "@/server/action";
 import type { Ctx } from "@/server/context";
 
 export type Params = Record<string, string | string[] | undefined>;
@@ -17,10 +17,12 @@ export const isoParam = (value: string | string[] | undefined) => {
 const params = z.record(z.string(), z.union([z.string(), z.array(z.string())]).optional()).default({});
 
 export function loader<R>(roles: readonly Role[] | null, run: (ctx: Ctx, q: Params) => Promise<R>, { year = true } = {}) {
-  return action(roles, params, async (q, ctx) => {
+  const fn = action(roles, params, async (q, ctx) => {
     if (year && !ctx.year) throw new UserError("Your school has no current academic year yet.");
     return run(ctx, q);
   });
+  reads.add(fn);
+  return fn;
 }
 
 const uuid = z.uuid();

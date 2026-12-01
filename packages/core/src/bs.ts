@@ -3,7 +3,6 @@ import table from "./bs-calendar.json";
 export type BsDate = { year: number; month: number; day: number };
 
 export const BS_MONTHS = ["Baisakh", "Jestha", "Asar", "Shrawan", "Bhadra", "Asoj", "Kartik", "Mangsir", "Poush", "Magh", "Falgun", "Chaitra"] as const;
-export const BS_MONTHS_NE = ["बैशाख", "जेठ", "असार", "साउन", "भदौ", "असोज", "कात्तिक", "मंसिर", "पुस", "माघ", "फागुन", "चैत"] as const;
 
 const MONTHS = table.months as Record<string, number[]>;
 const FIRST_YEAR = Math.min(...Object.keys(MONTHS).map(Number));

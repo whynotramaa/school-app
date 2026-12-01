@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { ACADEMIC, CLASSROOM, CLASSWORK, DRIVING, FINANCE, LEADERS, RECORDS, STAFF_ROLES, TEACHING, TRANSPORT } from "@campus/core/roles";
+import { OWNERS, ACADEMIC, CLASSROOM, CLASSWORK, DRIVING, FINANCE, LEADERS, RECORDS, STAFF_ROLES, TEACHING, TRANSPORT } from "@campus/core/roles";
 import { action, actionRoles } from "@/server/action";
 import type { ActionResult } from "@campus/core/result";
 import type { Role } from "@campus/core/roles";
@@ -169,7 +169,7 @@ const loaders = {
   "certificates.detail": loader(RECORDS, (c, q) => certificates.loadCertificate(c, need(q)), anyYear),
 
   "reports.enrollment": loader(ACADEMIC, (c) => enrollmentReport(c)),
-  "audit.list": loader(LEADERS, loadAudit, anyYear),
+  "audit.list": loader(OWNERS, loadAudit, anyYear),
 
   "setup.profile": loader(SETUP, setup.loadProfile, anyYear),
   "setup.years": loader(SETUP, setup.loadYears, anyYear),
@@ -207,6 +207,9 @@ export const api = {
 };
 
 export type Api = typeof api;
+
+const names = new Map<unknown, string>(Object.entries(api).map(([name, fn]) => [fn, name]));
+export const actionName = (fn: unknown) => names.get(fn) ?? "unknown.action";
 
 type AccountData = Extract<Awaited<ReturnType<typeof accountState>>, { ok: true }>["data"];
 

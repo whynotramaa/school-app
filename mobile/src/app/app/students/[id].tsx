@@ -38,7 +38,7 @@ export default function StudentScreen() {
             <Card>
               <View style={{ alignItems: "center", gap: 12 }}>
                 <Press onPress={canEdit ? changePhoto : undefined} disabled={!canEdit} accessibilityLabel={canEdit ? "Change photo" : s.name}>
-                  {d.photoUrl ? <Image source={d.photoUrl} style={{ width: 96, height: 96, borderRadius: 48 }} /> : <Avatar name={s.name} size={96} />}
+                  {d.photoUrl ? <Image source={d.photoUrl} style={{ width: 96, height: 96, borderRadius: 48 }} /> : <Avatar name={s.name} gender={s.gender} size={96} />}
                 </Press>
                 <Text v="title1" center>{s.name}</Text>
                 <Text v="body3" color="textSecondary">{d.sectionLabel ?? "Not placed this year"}{d.enrollment?.rollNo ? ` · Roll ${d.enrollment.rollNo}` : ""}</Text>

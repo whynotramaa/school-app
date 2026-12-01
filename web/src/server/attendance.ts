@@ -39,7 +39,7 @@ export async function canSeeStudent(ctx: Ctx, studentId: string) {
 
 export function roster(ctx: Ctx, sectionId: string) {
   return db
-    .select({ id: students.id, name: students.name, rollNo: enrollments.rollNo })
+    .select({ id: students.id, name: students.name, gender: students.gender, rollNo: enrollments.rollNo })
     .from(enrollments)
     .innerJoin(students, eq(enrollments.studentId, students.id))
     .where(and(eq(enrollments.schoolId, ctx.schoolId), eq(enrollments.yearId, ctx.year.id), eq(enrollments.sectionId, sectionId), eq(students.status, "active")))

@@ -7,3 +7,10 @@ export const STUDENT_STATUS = {
 
 export type StudentStatus = keyof typeof STUDENT_STATUS;
 export const STUDENT_STATUSES = Object.keys(STUDENT_STATUS) as StudentStatus[];
+
+export type Gender = "female" | "male" | "other";
+export const GENDER_OPTIONS: { value: Gender; label: string }[] = [
+  { value: "female", label: "Female" },
+  { value: "male", label: "Male" },
+  { value: "other", label: "Other" },
+];

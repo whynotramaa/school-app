@@ -22,12 +22,12 @@ export function useAct<N extends Proc>(name: N, options: ActOptions<N> = {}) {
   const mutation = useMutation({
     mutationFn: (input: Input<N>) => rpc(name, input),
     onMutate: () => setErrors({}),
-    onSuccess: async (data) => {
+    onSuccess: (data) => {
       if (!options.quiet) haptic.success();
       const message = typeof options.success === "function" ? options.success(data) : options.success;
       if (message) toast.success(message);
       options.onSuccess?.(data);
-      await client.invalidateQueries();
+      void client.invalidateQueries();
     },
     onError: (error) => {
       haptic.error();

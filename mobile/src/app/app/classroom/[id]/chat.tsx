@@ -11,7 +11,21 @@ import { PollSheet } from "~/features/classroom/poll-sheet";
 import { pickDocument, pickImage } from "~/lib/files";
 import { useAct, useLoad } from "~/lib/query";
 import { asFile, type Upload } from "~/lib/rpc";
-import { Empty, ScreenBar, Icon, Page, Press, Row, Sheet, Text, themed, toast, useSheet } from "~/ui";
+import { Art, Empty, Halftone, Icon, Page, Press, ScreenBar, Sheet, subjectArt, surface, Text, themed, toast, useColors, useSheet, useWiggle } from "~/ui";
+
+function ShareTile({ art, title, subtitle, onPress }: { art: string; title: string; subtitle: string; onPress: () => void }) {
+  const s = useStyles();
+  const w = useWiggle();
+  return (
+    <Press onPress={onPress} onPressIn={w.onPressIn} onPressOut={w.onPressOut} accessibilityLabel={`${title}, ${subtitle}`} style={s.share}>
+      <Art name={art} size={44} wiggle={w.value} />
+      <View style={{ gap: 2 }}>
+        <Text v="label1">{title}</Text>
+        <Text v="body3" color="textTertiary">{subtitle}</Text>
+      </View>
+    </Press>
+  );
+}
 
 type Pending = ChatMessage & { realId?: string; known: Set<string> };
 type Item = { key: string; day: string } | { key: string; m: ChatMessage; first: boolean; last: boolean; time: string | null; sending: boolean; animate: boolean };
@@ -33,6 +47,7 @@ export default function ClassChat() {
   const { id, channel = "class" } = useLocalSearchParams<{ id: string; channel?: string }>();
   const q = useLoad("classroom.chat", { id, channel }, { refetchInterval: 4000 });
   const s = useStyles();
+  const c = useColors();
   const insets = useSafeAreaInsets();
   const keyboard = useReanimatedKeyboardAnimation();
   const list = useRef<FlatList<Item>>(null);
@@ -132,11 +147,16 @@ export default function ClassChat() {
           onLayout={() => atEnd.current && list.current?.scrollToEnd({ animated: false })}
           ListHeaderComponent={
             <View style={s.intro}>
-              <Text v="label2" color="textSecondary">{label}{room.teacher ? ` · ${room.teacher}` : ""}</Text>
-              <Text v="body3" color="textTertiary" center>{room.id === "class" ? "Everyone in the class and their teachers can read and reply." : canPost ? "The subject teacher posts updates here. Ask questions and reply." : "Only this subject's teacher posts here."}</Text>
+              <Halftone color={c.brand} width={160} height={110} opacity={0.28} />
+              <Art name={room.id === "class" ? "message" : subjectArt(room.name)} size={56} pop />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text v="title3">{room.name}</Text>
+                <Text v="label3" color="textSecondary">{label}{room.teacher ? ` · ${room.teacher}` : ""}</Text>
+                <Text v="body3" color="textTertiary">{room.id === "class" ? "Everyone in the class and their teachers can read and reply." : canPost ? "The subject teacher posts updates here. Ask questions and reply." : "Only this subject's teacher posts here."}</Text>
+              </View>
             </View>
           }
-          ListEmptyComponent={<Empty title="No messages yet" body="Start the conversation." icon="message" />}
+          ListEmptyComponent={<Empty title="No messages yet" body={canPost ? "Start the conversation. Messages appear here for everyone in the channel." : "Messages from the teacher appear here."} icon="message" />}
           renderItem={({ item }) =>
             "day" in item ? (
               <DayLabel label={item.day} />
@@ -158,17 +178,17 @@ export default function ClassChat() {
           <Composer onSend={onSend} onAttach={() => attach.show()} uploads={uploads} onRemove={(uri) => setUploads((u) => u.filter((x) => x.uri !== uri))} placeholder={room.id === "class" ? "Message the class" : `Message #${room.name}`} />
         ) : (
           <View style={[s.readonly, { paddingBottom: 12 + insets.bottom }]}>
-            <Icon name="lock" size={16} color="textTertiary" />
+            <Art name="lock" size={24} />
             <Text v="body3" color="textTertiary">Only the {room.name} teacher can post here</Text>
           </View>
         )}
       </Animated.View>
       <Sheet open={attach.open} onClose={attach.close} title="Share">
-        <View>
-          <Row title="Photo" subtitle="From your gallery" icon="image" onPress={() => add("photo")} />
-          <Row title="Camera" subtitle="Take a photo" icon="camera" onPress={() => add("camera")} />
-          <Row title="Document" subtitle="PDF or image file" icon="file" onPress={() => add("file")} />
-          <Row title="Poll" subtitle="Ask everyone to vote" icon="chart" onPress={() => { attach.close(); poll.show(); }} last />
+        <View style={s.shareGrid}>
+          <ShareTile art="image" title="Photo" subtitle="From your gallery" onPress={() => add("photo")} />
+          <ShareTile art="camera" title="Camera" subtitle="Take a photo" onPress={() => add("camera")} />
+          <ShareTile art="file" title="Document" subtitle="PDF or image" onPress={() => add("file")} />
+          <ShareTile art="chart" title="Poll" subtitle="Ask everyone" onPress={() => { attach.close(); poll.show(); }} />
         </View>
       </Sheet>
       {poll.open && <PollSheet sectionId={id} subjectId={subjectId} onClose={poll.close} />}
@@ -177,12 +197,14 @@ export default function ClassChat() {
 }
 
 const useStyles = themed((c) => ({
-  page: { flex: 1, backgroundColor: c.bgCanvas },
+  page: { flex: 1 },
   list: { flexGrow: 1, justifyContent: "flex-end", paddingTop: 16, paddingBottom: 16 },
-  intro: { alignItems: "center", gap: 4, paddingHorizontal: 32, paddingBottom: 8 },
+  intro: { ...surface(c, 20), flexDirection: "row", alignItems: "center", gap: 16, padding: 16, marginHorizontal: 16, marginBottom: 8, overflow: "hidden" },
+  shareGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  share: { ...surface(c, 20), flexBasis: "45%", flexGrow: 1, minHeight: 120, padding: 16, justifyContent: "space-between", gap: 12 },
   time: { marginTop: 4 },
   timeMine: { alignSelf: "flex-end", marginRight: 26 },
-  timeTheirs: { marginLeft: 62 },
+  timeTheirs: { marginLeft: 66 },
   fresh: { position: "absolute", alignSelf: "center", bottom: 88, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: c.inkFill },
   readonly: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.borderSubtle },
 }));

@@ -1,8 +1,11 @@
+export { Art, Canvas, Face, Halftone, hasArt, eventArt, noticeArt, Spot, subjectArt, useWiggle, Wallpaper } from "./art";
+export { Count } from "./count";
+export { Problem } from "./problem";
 export { Avatar } from "./avatar";
 export { Banner } from "./banner";
 export { Button, ButtonRow, IconButton } from "./button";
 export { Card, Divider, Fact, Facts, Section, SeeAll } from "./card";
-export { CircleButton, Enter, FactRow, PageTitle, TAB_BAR_HEIGHT, TAB_BAR_LIFT, Timeline, TopBar, useTabBarSpace } from "./chrome";
+export { CircleButton, DateStamp, Enter, FactRow, PageTitle, TAB_BAR_HEIGHT, TAB_BAR_LIFT, Timeline, TopBar, useTabBarSpace } from "./chrome";
 export { FloatingTabBar, type TabMeta } from "./tabbar";
 export { compactRupees, Money, moneyParts } from "./money";
 export { CalendarSheet, DateField, TimeField } from "./date";

@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, useContext, useDeferredValue, useState, type ReactElement, type ReactNode } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { router, Stack } from "expo-router";
@@ -8,6 +8,7 @@ import { RpcError } from "~/lib/rpc";
 import { Button } from "./button";
 import { CircleButton, PageTitle, TopBar, useTabBarSpace } from "./chrome";
 import { Empty } from "./empty";
+import { Problem } from "./problem";
 import { TextField } from "./fields";
 import { SkeletonList } from "./skeleton";
 import { LAYOUT } from "@campus/core/tokens";
@@ -56,9 +57,14 @@ export function Header({ title, headerRight, tab }: Head) {
 
 function Failure({ error, retry }: { error: unknown; retry: () => void }) {
   const status = error instanceof RpcError ? error.status : 0;
-  if (status === 403) return <Empty title="You don't have access" body="This part of Campus isn't part of your role. Ask the principal if you need it." icon="lock" />;
-  if (status === 404) return <Empty title="Not found" body="It may have been removed. Go back and try again." icon="search" />;
-  return <Empty title="Couldn't load this" body={error instanceof Error ? error.message : "Something went wrong."} icon="refresh" action={<Button label="Try again" variant="secondary" onPress={retry} />} />;
+  const message = error instanceof Error ? error.message : "";
+  const offline = !status && /network|fetch|timed? ?out|abort/i.test(message);
+  const back = router.canGoBack() ? <Button label="Go back" variant="ghost" onPress={() => router.back()} /> : null;
+  const again = <Button label="Try again" icon="refresh" onPress={retry} />;
+  if (offline) return <Problem art="cloud" title="You're offline" body="Check your Wi-Fi or mobile data. Campus loads again as soon as you're connected." actions={again} />;
+  if (status === 403) return <Problem art="lock" code="403" title="You don't have access" body="This part of Campus isn't part of your role. Ask the principal if you need it." actions={back} />;
+  if (status === 404) return <Problem art="route" code="404" title="We couldn't find that" body="It may have been removed or moved. Go back and try again." actions={back} />;
+  return <Problem art="plug" code={status ? String(status) : undefined} title="Something went wrong" body={message || "Campus couldn't load this page. It's on our side, and trying again usually fixes it."} actions={<>{again}{back}</>} />;
 }
 
 export function Page<T = unknown>({ q, children, gap = LAYOUT.section, ...props }: Head & { q?: UseQueryResult<T>; gap?: number; children: ReactNode | ((data: T) => ReactNode) }) {
@@ -103,11 +109,10 @@ export function ListPage<T, R>({ q, rows, keyOf, render, header, empty, search, 
   const c = useColors();
   const pad = useTabPad(tab, bare);
   const [query, setQuery] = useState("");
+  const deferred = useDeferredValue(query);
   const all = q.data !== undefined ? rows(q.data) : [];
-  const shown = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return needle && search ? all.filter((r) => search(r).toLowerCase().includes(needle)) : all;
-  }, [all, query, search]);
+  const needle = deferred.trim().toLowerCase();
+  const shown = needle && search ? all.filter((r) => search(r).toLowerCase().includes(needle)) : all;
   if (q.data === undefined) return <Page q={q} tab={tab} top={top} bare={bare} {...head}>{() => null}</Page>;
   return (
     <>
@@ -120,6 +125,7 @@ export function ListPage<T, R>({ q, rows, keyOf, render, header, empty, search, 
         data={shown}
         keyExtractor={keyOf}
         initialNumToRender={14}
+        windowSize={11}
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={c.textTertiary} />}
         ListHeaderComponent={
           <View style={s.head}>
@@ -155,7 +161,7 @@ export function Group({ children }: { children: ReactNode }) {
 
 const useStyles = themed((c) => {
   return {
-  page: { flex: 1, backgroundColor: c.bgCanvas },
+  page: { flex: 1 },
   content: { paddingHorizontal: LAYOUT.gutter, paddingTop: 0, paddingBottom: LAYOUT.section + LAYOUT.field },
   list: { paddingHorizontal: LAYOUT.gutter, paddingTop: 0, paddingBottom: LAYOUT.section + LAYOUT.field },
   head: { gap: LAYOUT.gutter, marginBottom: LAYOUT.stack },

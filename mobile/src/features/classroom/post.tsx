@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { useAct } from "~/lib/query";
 import Animated, { useAnimatedStyle, withSpring, withTiming } from "react-native-reanimated";
-import { Card, confirm, EASE_OUT, FileLinks, Icon, IconButton, Press, Text, themed, usePastel } from "~/ui";
+import { Art, Avatar, Card, confirm, FileLinks, Icon, IconButton, Press, subjectArt, Text, themed } from "~/ui";
 import { when } from "./when";
 import { useVote, type PollData } from "./vote";
 
@@ -17,11 +17,11 @@ type Post = {
   poll: PollData | null;
 };
 
-const KIND: Record<Post["kind"], [string, string, number]> = {
-  update: ["Update", "megaphone", 0],
-  material: ["Material", "file", 1],
-  question: ["Questions to prepare", "flag", 2],
-  poll: ["Poll", "chart", 3],
+const KIND: Record<Post["kind"], [string, string]> = {
+  update: ["Update", "megaphone"],
+  material: ["Material", "file"],
+  question: ["Questions to prepare", "edit"],
+  poll: ["Poll", "chart"],
 };
 
 export function PollOption({ label, votes, total, chosen, shown, multi, onPress }: { label: string; votes: number; total: number; chosen: boolean; shown: boolean; multi: boolean; onPress: () => void }) {
@@ -52,19 +52,23 @@ export function PollOption({ label, votes, total, chosen, shown, multi, onPress 
 
 export function PostCard({ post }: { post: Post }) {
   const s = useStyles();
-  const pastel = usePastel();
   const vote = useVote();
   const remove = useAct("classroom.removePost", { success: "Post removed" });
-  const [label, icon, tone] = KIND[post.kind];
+  const [label, art] = KIND[post.kind];
   return (
     <Card style={{ gap: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={[s.kind, { backgroundColor: pastel(tone) }]}>
-          <Icon name={icon} size={16} color="textPrimary" />
-          <Text v="label3">{label}</Text>
+        <Avatar name={post.authorName} size={40} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text v="label1" numberOfLines={1}>{post.authorName}</Text>
+          <Text v="label3" color="textTertiary" numberOfLines={1}>{post.subject ?? "Whole class"} · {when(post.at)}</Text>
         </View>
-        <Text v="label3" color="textTertiary" numberOfLines={1} style={{ flex: 1 }}>{post.subject ?? "Whole class"}</Text>
         {post.canRemove && <IconButton icon="trash" label="Remove post" color="textTertiary" onPress={() => confirm("Remove this post?", "The class will no longer see it.", "Remove", () => remove.run({ id: post.id }))} />}
+      </View>
+      <View style={s.kind}>
+        <Art name={art} size={22} />
+        <Text v="label3" color="textSecondary">{label}</Text>
+        {post.subject ? <Art name={subjectArt(post.subject)} size={22} /> : null}
       </View>
       <Text v="body1" selectable>{post.body}</Text>
       {post.poll ? (
@@ -76,13 +80,12 @@ export function PostCard({ post }: { post: Post }) {
         </View>
       ) : null}
       <FileLinks files={post.attachments} />
-      <Text v="label3" color="textTertiary">{post.authorName} · {when(post.at)}</Text>
     </Card>
   );
 }
 
 const useStyles = themed((c) => ({
-  kind: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, height: 28, borderRadius: 14 },
+  kind: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 8, paddingLeft: 6, paddingRight: 12, height: 32, borderRadius: 16, backgroundColor: c.bgSecondary },
   option: { minHeight: 52, borderRadius: 16, borderWidth: 1.5, borderColor: c.borderSubtle, backgroundColor: c.bg, overflow: "hidden", justifyContent: "center" },
   chosen: { borderColor: c.brand },
   fill: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: c.bgSecondary },

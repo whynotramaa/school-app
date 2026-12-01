@@ -149,6 +149,7 @@ export const staff = pgTable("staff", {
   schoolId: schoolId(),
   userId: text().references(() => user.id, { onDelete: "set null" }),
   name: text().notNull(),
+  gender: gender(),
   email: text(),
   phone: text(),
   designation: text(),
