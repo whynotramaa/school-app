@@ -1,0 +1,19 @@
+{
+  "name": "@campus/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "tokens": "tsx scripts/tokens-css.ts"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.29",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

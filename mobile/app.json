@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Campus",
+    "slug": "campus",
+    "scheme": "campus",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#f6f6f7",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "np.campus.app",
+      "infoPlist": { "CADisableMinimumFrameDurationOnPhone": true }
+    },
+    "android": {
+      "package": "np.campus.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0d061d",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": true
+    },
+    "web": { "favicon": "./assets/favicon.png" },
+    "experiments": { "typedRoutes": true },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 120, "backgroundColor": "#f6f6f7" }],
+      "expo-image",
+      "expo-web-browser",
+      "expo-sharing",
+      ["expo-location", { "locationWhenInUsePermission": "Campus shares the bus location with guardians while you run a trip." }],
+      ["expo-image-picker", { "photosPermission": "Campus attaches photos you pick to leave requests, student records and albums.", "cameraPermission": "Campus uses the camera to scan student ID cards and take photos." }],
+      ["expo-camera", { "cameraPermission": "Campus uses the camera to scan student ID cards and take photos.", "recordAudioAndroid": false }]
+    ]
+  }
+}

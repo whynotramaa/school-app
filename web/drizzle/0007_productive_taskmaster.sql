@@ -1,0 +1,2 @@
+ALTER TABLE "class_messages" ADD COLUMN "subject_id" uuid;--> statement-breakpoint
+ALTER TABLE "class_messages" ADD CONSTRAINT "class_messages_subject_id_subjects_id_fk" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("id") ON DELETE cascade ON UPDATE no action;
