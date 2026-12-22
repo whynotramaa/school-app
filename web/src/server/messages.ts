@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { enrollments, guardians, messages, reads, staff, studentGuardians, students, threads, user } from "@/db/schema";
 import { ACADEMIC } from "@campus/core/roles";
@@ -49,6 +49,17 @@ export async function listThreads(ctx: Ctx) {
     const readAt = seenBy.get(r.id);
     return { ...r, closed: !!r.closedAt, lastBody: m?.body ?? "", lastAt: m?.at.toISOString() ?? null, unread: guardianSpoke && (!readAt || readAt < m!.at) };
   });
+}
+
+export async function countUnreadThreads(ctx: Ctx) {
+  const last = db.select({ authorId: messages.authorId, at: messages.createdAt }).from(messages).where(eq(messages.threadId, threads.id)).orderBy(desc(messages.createdAt)).limit(1).as("last");
+  const [row] = await db
+    .select({ n: count() })
+    .from(threads)
+    .innerJoinLateral(last, eq(last.authorId, threads.guardianUserId))
+    .leftJoin(reads, and(eq(reads.entity, "thread"), eq(reads.entityId, threads.id), eq(reads.userId, ctx.userId)))
+    .where(and(threadAccess(ctx), or(isNull(reads.readAt), lt(reads.readAt, last.at))));
+  return row.n;
 }
 
 export async function studentsWithGuardians(ctx: Ctx) {

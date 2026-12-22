@@ -1,4 +1,8 @@
+import { createHash } from "node:crypto";
+import { VERSION_HEADER } from "@campus/core/result";
+import { reads } from "@/server/action";
 import { api } from "@/server/api";
+import { withRequestMemo } from "@/server/once";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +46,13 @@ function interrupt(error: unknown) {
   return null;
 }
 
+async function answerRead(request: Request, load: () => Promise<unknown>) {
+  const body = JSON.stringify(await withRequestMemo(load));
+  const version = createHash("sha1").update(body).digest("base64url");
+  const same = request.headers.get(VERSION_HEADER) === version;
+  return new Response(same ? '{"ok":true,"same":true}' : body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", [VERSION_HEADER]: version } });
+}
+
 export async function POST(request: Request, { params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
   const procedure = Object.hasOwn(api, name) ? (api[name as keyof typeof api] as Procedure) : null;
@@ -49,6 +60,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ nam
   const input = await readInput(request);
   if (input === null) return Response.json({ ok: false, error: "Send JSON or form data." }, { status: 415 });
   try {
+    if (reads.has(procedure)) return await answerRead(request, () => procedure(input));
     return Response.json(await procedure(input), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const known = interrupt(error);

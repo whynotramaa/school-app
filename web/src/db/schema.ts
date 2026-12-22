@@ -356,7 +356,7 @@ export const studentLeaves = pgTable("student_leaves", {
   decidedBy: text().references(() => user.id),
   decidedAt: timestamp({ withTimezone: true }),
   ...stamps,
-});
+}, (t) => [index().on(t.schoolId, t.studentId)]);
 
 export const attendanceSessions = pgTable("attendance_sessions", {
   id: id(),
@@ -386,7 +386,7 @@ export const staffAttendance = pgTable("staff_attendance", {
   on: day().notNull(),
   status: attendanceStatus().notNull(),
   checkInAt: time(),
-}, (t) => [uniqueIndex().on(t.staffId, t.on)]);
+}, (t) => [uniqueIndex().on(t.staffId, t.on), index().on(t.schoolId, t.on)]);
 
 export const homework = pgTable("homework", {
   id: id(),
@@ -638,7 +638,7 @@ export const threads = pgTable("threads", {
   subject: text().notNull(),
   closedAt: timestamp({ withTimezone: true }),
   ...stamps,
-});
+}, (t) => [index().on(t.schoolId, t.staffId, t.updatedAt)]);
 
 export const messages = pgTable("messages", {
   id: id(),
@@ -707,7 +707,7 @@ export const stops = pgTable("stops", {
   position: smallint().notNull(),
   pickupAt: time(),
   dropAt: time(),
-});
+}, (t) => [index().on(t.routeId, t.position)]);
 
 export const transportAssignments = pgTable("transport_assignments", {
   id: id(),
@@ -728,7 +728,7 @@ export const trips = pgTable("trips", {
   startedAt: timestamp({ withTimezone: true }),
   endedAt: timestamp({ withTimezone: true }),
   lateMinutes: smallint().default(0).notNull(),
-}, (t) => [uniqueIndex().on(t.routeId, t.kind, t.on)]);
+}, (t) => [uniqueIndex().on(t.routeId, t.kind, t.on), index().on(t.schoolId, t.on)]);
 
 export const pickupPersons = pgTable("pickup_persons", {
   id: id(),
@@ -907,4 +907,4 @@ export const classMessages = pgTable("class_messages", {
   attachments: jsonb().$type<{ key: string; name: string; type: string }[]>().default([]).notNull(),
   postId: ref(() => classPosts),
   createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-}, (t) => [index().on(t.sectionId, t.createdAt)]);
+}, (t) => [index().on(t.sectionId, t.createdAt), index().on(t.sectionId, t.subjectId, t.createdAt)]);

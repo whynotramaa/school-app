@@ -15,17 +15,19 @@ async function state() {
   const ctx = await loadSchoolContext();
   if (!ctx) redirect("/login");
   const { user } = ctx.session;
-  const invites = await db
-    .select({ id: invitation.id, role: invitation.role, school: organization.name, expiresAt: invitation.expiresAt })
-    .from(invitation)
-    .innerJoin(organization, eq(invitation.organizationId, organization.id))
-    .where(and(eq(invitation.email, user.email.toLowerCase()), eq(invitation.status, "pending"), gt(invitation.expiresAt, new Date())));
   const role = ctx.school ? ctx.role : null;
-  const [person] = ctx.school && ctx.studentId
-    ? await db.select({ gender: students.gender }).from(students).where(eq(students.id, ctx.studentId))
-    : ctx.school && ctx.staffId
-      ? await db.select({ gender: staff.gender }).from(staff).where(eq(staff.id, ctx.staffId))
-      : [];
+  const [invites, [person]] = await Promise.all([
+    db
+      .select({ id: invitation.id, role: invitation.role, school: organization.name, expiresAt: invitation.expiresAt })
+      .from(invitation)
+      .innerJoin(organization, eq(invitation.organizationId, organization.id))
+      .where(and(eq(invitation.email, user.email.toLowerCase()), eq(invitation.status, "pending"), gt(invitation.expiresAt, new Date()))),
+    ctx.school && ctx.studentId
+      ? db.select({ gender: students.gender }).from(students).where(eq(students.id, ctx.studentId))
+      : ctx.school && ctx.staffId
+        ? db.select({ gender: staff.gender }).from(staff).where(eq(staff.id, ctx.staffId))
+        : [],
+  ]);
   return {
     user: { id: user.id, name: user.name, email: user.email, image: user.image ?? null, gender: person?.gender ?? null },
     memberships: ctx.memberships.map((m) => ({ schoolId: m.schoolId, name: m.name, role: m.role as Role, roleLabel: ROLES[m.role as Role] ?? m.role })),

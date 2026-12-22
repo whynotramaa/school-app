@@ -35,9 +35,18 @@ export async function readObject(key: string) {
   return readFile(safeLocalPath(key));
 }
 
+const URL_WINDOW = 600;
+let signed = { window: 0, urls: new Map<string, Promise<string>>() };
+
 export async function signedUrl(key: string) {
-  if (s3) return getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 300 });
-  return `/api/files/${key}`;
+  if (!s3) return `/api/files/${key}`;
+  const window = Math.floor(Date.now() / 1000 / URL_WINDOW);
+  if (signed.window !== window) signed = { window, urls: new Map() };
+  const known = signed.urls.get(key);
+  if (known) return known;
+  const url = getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket, Key: key }), { signingDate: new Date(window * URL_WINDOW * 1000), expiresIn: URL_WINDOW + 300 });
+  signed.urls.set(key, url);
+  return url;
 }
 
 function safeLocalPath(key: string) {

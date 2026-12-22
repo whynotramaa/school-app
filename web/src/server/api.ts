@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { OWNERS, ACADEMIC, CLASSROOM, CLASSWORK, DRIVING, FINANCE, LEADERS, RECORDS, STAFF_ROLES, TEACHING, TRANSPORT } from "@campus/core/roles";
-import { action, actionRoles } from "@/server/action";
+import { action, actionRoles, reads } from "@/server/action";
 import type { ActionResult } from "@campus/core/result";
 import type { Role } from "@campus/core/roles";
 import { accountState } from "@/server/account";
@@ -205,6 +205,8 @@ export const api = {
   ...prefix("sessions", sessionsActions),
   ...prefix("classroom", classroomActions),
 };
+
+reads.add(stateWithAccess);
 
 export type Api = typeof api;
 

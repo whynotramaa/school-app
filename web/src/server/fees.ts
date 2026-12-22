@@ -182,16 +182,18 @@ export async function loadInvoice(ctx: Ctx, id: string) {
   return { ...invoice, lines, payments: paymentRows, refunds: refundRows };
 }
 
-export async function loadDues(ctx: Ctx) {
+export async function loadDues(ctx: Ctx, top?: number) {
   const today = todayIso();
-  const rows = await db
+  const outstanding = sum(sql`${invoices.total} - ${invoices.paid}`);
+  const oldestFirst = desc(sql`min(${invoices.dueOn})`);
+  const dues = db
     .select({
       studentId: students.id,
       student: students.name,
       gender: students.gender,
       admissionNo: students.admissionNo,
       section: sql<string | null>`${grades.name} || ' ' || ${sections.name}`,
-      outstanding: sum(sql`${invoices.total} - ${invoices.paid}`),
+      outstanding,
       invoiceCount: sql<number>`count(*)`.mapWith(Number),
       overdue: sql<number>`count(*) filter (where ${invoices.dueOn} < ${today})`.mapWith(Number),
       oldestDue: sql<string>`min(${invoices.dueOn})`,
@@ -203,7 +205,8 @@ export async function loadDues(ctx: Ctx) {
     .leftJoin(grades, eq(sections.gradeId, grades.id))
     .where(and(eq(invoices.schoolId, ctx.schoolId), ne(invoices.status, "void"), sql`${invoices.total} > ${invoices.paid}`))
     .groupBy(students.id, grades.name, sections.name)
-    .orderBy(desc(sql`min(${invoices.dueOn})`));
+    .orderBy(...(top ? [desc(outstanding), oldestFirst] : [oldestFirst]));
+  const rows = await (top ? dues.limit(top) : dues);
   const ids = rows.map((r) => r.studentId);
   const contacts = ids.length
     ? await db
@@ -213,8 +216,9 @@ export async function loadDues(ctx: Ctx) {
         .where(inArray(studentGuardians.studentId, ids))
         .orderBy(desc(studentGuardians.isPrimary))
     : [];
+  const byStudent = Map.groupBy(contacts, (c) => c.studentId);
   return rows.map((r) => {
-    const own = contacts.filter((c) => c.studentId === r.studentId);
+    const own = byStudent.get(r.studentId) ?? [];
     return { ...r, guardian: own[0]?.name ?? null, phone: own[0]?.phone ?? null, emails: own.filter((c) => c.email).length };
   });
 }

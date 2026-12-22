@@ -71,6 +71,13 @@
       "when": 1796146525144,
       "tag": "0009_next_dexter_bennett",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797933519468,
+      "tag": "0010_nervous_leper_queen",
+      "breakpoints": true
     }
   ]
 }

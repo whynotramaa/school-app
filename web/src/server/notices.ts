@@ -5,7 +5,7 @@ import { announcements, enrollments, grades, reads, sections, stops, transportAs
 import { emailLayout, escapeHtml } from "@/lib/email";
 import { RECORDS } from "@campus/core/roles";
 import type { Ctx } from "@/server/context";
-import { resolveAudience, type Recipient, type ResolvedAudience } from "@/server/audience";
+import { audienceLabel, resolveAudience, type Recipient, type ResolvedAudience } from "@/server/audience";
 import { enqueue } from "@/server/jobs";
 
 export const PUBLISHERS = RECORDS;
@@ -75,27 +75,37 @@ export async function noticeReach(ctx: Ctx): Promise<(audience: Audience) => boo
   return (a) => a.kind === "school" || (a.kind !== "staff" && a.ids.some((id) => mine.has(id)));
 }
 
-export async function listNotices(ctx: Ctx) {
+async function noticeRows(ctx: Ctx, limit: number) {
   const publisher = PUBLISHERS.includes(ctx.role);
-  const rows = await db
-    .select()
-    .from(announcements)
-    .where(and(eq(announcements.schoolId, ctx.schoolId), publisher ? undefined : lte(announcements.publishedAt, new Date())))
-    .orderBy(desc(announcements.publishedAt))
-    .limit(publisher ? 100 : 300)
-    .then(async (all) => {
-      if (publisher) return all;
-      const reaches = await noticeReach(ctx);
-      return all.filter((r) => reaches(r.audience)).slice(0, 100);
-    });
+  const [all, reaches] = await Promise.all([
+    db
+      .select({ id: announcements.id, title: announcements.title, emergency: announcements.emergency, needsAck: announcements.needsAck, publishedAt: announcements.publishedAt, audience: announcements.audience })
+      .from(announcements)
+      .where(and(eq(announcements.schoolId, ctx.schoolId), publisher ? undefined : lte(announcements.publishedAt, new Date())))
+      .orderBy(desc(announcements.publishedAt))
+      .limit(publisher ? limit : 300),
+    noticeReach(ctx),
+  ]);
+  return all.filter((r) => reaches(r.audience)).slice(0, limit);
+}
+
+export async function recentNotices(ctx: Ctx, limit: number) {
+  const rows = await noticeRows(ctx, limit);
+  return rows.map((n) => ({ id: n.id, title: n.title, emergency: n.emergency, publishedAt: n.publishedAt.toISOString() }));
+}
+
+export async function listNotices(ctx: Ctx) {
+  const rows = await noticeRows(ctx, 100);
+  const student = ctx.role === "student";
   const resolve = resolveOnce();
   const [resolved, readRows] = await Promise.all([
-    Promise.all(rows.map((r) => resolve(ctx.schoolId, r.audience))),
-    rows.length ? db.select({ entityId: reads.entityId, userId: reads.userId }).from(reads).where(and(eq(reads.schoolId, ctx.schoolId), eq(reads.entity, READ_ENTITY), inArray(reads.entityId, rows.map((r) => r.id)))) : [],
+    Promise.all(rows.map(async (r) => (student ? { label: await audienceLabel(ctx.schoolId, r.audience), recipients: [] } : resolve(ctx.schoolId, r.audience)))),
+    rows.length && !student ? db.select({ entityId: reads.entityId, userId: reads.userId }).from(reads).where(and(eq(reads.schoolId, ctx.schoolId), eq(reads.entity, READ_ENTITY), inArray(reads.entityId, rows.map((r) => r.id)))) : [],
   ]);
   const now = Date.now();
+  const readBy = Map.groupBy(readRows, (x) => x.entityId);
   return rows.map((r, i) => {
-    const openers = new Set(readRows.filter((x) => x.entityId === r.id).map((x) => x.userId));
+    const openers = new Set(readBy.get(r.id)?.map((x) => x.userId));
     return {
       id: r.id,
       title: r.title,

@@ -1,14 +1,14 @@
 import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, type Tx } from "@/db";
-import { enrollments, guardians, reads, studentGuardians, teachingAssignments } from "@/db/schema";
+import { enrollments, guardians, reads, studentGuardians } from "@/db/schema";
 import { emailLayout, escapeHtml } from "@/lib/email";
 import { ACADEMIC } from "@campus/core/roles";
 import type { Ctx } from "@/server/context";
 import { UserError } from "@/server/action";
 import { enqueue } from "@/server/jobs";
 import { getSubjects, options } from "@/server/queries";
-import { visibleSections } from "@/server/attendance";
+import { taughtBy, visibleSections } from "@/server/attendance";
 
 export type SectionGuardian = { sectionId: string; guardianId: string; userId: string | null; name: string; email: string | null };
 
@@ -41,18 +41,17 @@ export function readSplit(people: SectionGuardian[], times: Map<string, Date> | 
 }
 
 export async function teachingSubjects(ctx: Ctx) {
-  const all = await getSubjects(ctx.schoolId);
-  const sections = await visibleSections(ctx, true);
+  const [all, sections, mine] = await Promise.all([
+    getSubjects(ctx.schoolId),
+    visibleSections(ctx, true),
+    ctx.staffId && ctx.year && !ctx.oversees ? taughtBy(ctx.schoolId, ctx.year.id, ctx.staffId) : [],
+  ]);
   const subjectsBySection: Record<string, { value: string; label: string }[]> = {};
   if (ctx.oversees) {
     for (const s of sections) subjectsBySection[s.id] = options(all, (x) => x.name);
     return { sections, subjectsBySection };
   }
   if (!ctx.staffId || !ctx.year) return { sections: [], subjectsBySection };
-  const mine = await db
-    .select({ sectionId: teachingAssignments.sectionId, subjectId: teachingAssignments.subjectId })
-    .from(teachingAssignments)
-    .where(and(eq(teachingAssignments.schoolId, ctx.schoolId), eq(teachingAssignments.yearId, ctx.year.id), eq(teachingAssignments.staffId, ctx.staffId)));
   const names = new Map(all.map((s) => [s.id, s.name]));
   for (const m of mine) (subjectsBySection[m.sectionId] ??= []).push({ value: m.subjectId, label: names.get(m.subjectId) ?? "" });
   return { sections: sections.filter((s) => subjectsBySection[s.id]), subjectsBySection };
