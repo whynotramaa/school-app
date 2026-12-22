@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
+import { photo } from "~/lib/image";
 import { ColorField } from "~/features/setup/color-field";
 import { pickImage } from "~/lib/files";
 import { useAct, useLoad } from "~/lib/query";
@@ -35,7 +36,7 @@ function Form({ d }: { d: Data }) {
         <Card>
           <Press onPress={() => pick(setLogo)} disabled={ro} accessibilityLabel="Change school logo" style={{ alignSelf: "center" }}>
             <View style={{ width: 88, height: 88, borderRadius: 20, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
-              {logoUri ? <Image source={logoUri} contentFit="contain" style={{ width: 88, height: 88 }} /> : <Text v="headline2" color="textTertiary">{d.name[0]}</Text>}
+              {logoUri ? <Image source={photo(logoUri)} contentFit="contain" style={{ width: 88, height: 88 }} /> : <Text v="headline2" color="textTertiary">{d.name[0]}</Text>}
             </View>
           </Press>
           <TextField label="School name" placeholder="Sunrise Secondary School" {...f.text("name")} error={e.name} editable={!ro} required />
@@ -58,7 +59,7 @@ function Form({ d }: { d: Data }) {
         <Card>
           <ColorField label="Brand colour" value={f.values.brandColor} onChange={(v) => f.set("brandColor", v)} error={e.brandColor} editable={!ro} />
           <Text v="label2" color="textSecondary">Principal's signature</Text>
-          {signatureUri && <Image source={signatureUri} contentFit="contain" accessibilityLabel="Current signature" style={{ height: 56, borderRadius: 8, backgroundColor: "#fff" }} />}
+          {signatureUri && <Image source={photo(signatureUri)} contentFit="contain" accessibilityLabel="Current signature" style={{ height: 56, borderRadius: 8, backgroundColor: "#fff" }} />}
           {!ro && <Button label={signatureUri ? "Replace signature" : "Upload signature"} variant="secondary" icon="upload" onPress={() => pick(setSignature)} />}
           <Text v="body3" color="textTertiary">A clear PNG on a white background.</Text>
         </Card>

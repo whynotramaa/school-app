@@ -22,25 +22,26 @@ export function daysInBsMonth(year: number, month: number) {
 const toUtc = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
 const toIso = (utc: number) => new Date(utc).toISOString().slice(0, 10);
 
+const YEARS = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => MONTHS[FIRST_YEAR + i]);
+const STARTS = YEARS.flat().reduce<number[]>((starts, days) => [...starts, starts[starts.length - 1] + days], [0]);
+
 export function adToBs(iso: string): BsDate {
-  let remaining = Math.round((toUtc(iso) - ANCHOR_UTC) / DAY_MS);
-  if (remaining < 0) throw new RangeError(`${iso} is before BS ${FIRST_YEAR}`);
-  for (let year = FIRST_YEAR; year <= LAST_YEAR; year++) {
-    for (let month = 1; month <= 12; month++) {
-      const days = MONTHS[year][month - 1];
-      if (remaining < days) return { year, month, day: remaining + 1 };
-      remaining -= days;
-    }
+  const offset = Math.round((toUtc(iso) - ANCHOR_UTC) / DAY_MS);
+  if (offset < 0) throw new RangeError(`${iso} is before BS ${FIRST_YEAR}`);
+  if (!(offset < STARTS[STARTS.length - 1])) throw new RangeError(`${iso} is after BS ${LAST_YEAR}`);
+  let low = 0;
+  let high = STARTS.length - 1;
+  while (high - low > 1) {
+    const mid = (low + high) >> 1;
+    if (STARTS[mid] <= offset) low = mid;
+    else high = mid;
   }
-  throw new RangeError(`${iso} is after BS ${LAST_YEAR}`);
+  return { year: FIRST_YEAR + Math.floor(low / 12), month: (low % 12) + 1, day: offset - STARTS[low] + 1 };
 }
 
 export function bsToAd({ year, month, day }: BsDate): string {
   if (day < 1 || day > daysInBsMonth(year, month)) throw new RangeError(`BS ${year}-${month}-${day} does not exist`);
-  let offset = day - 1;
-  for (let y = FIRST_YEAR; y < year; y++) offset += MONTHS[y].reduce((a, b) => a + b, 0);
-  for (let m = 1; m < month; m++) offset += MONTHS[year][m - 1];
-  return toIso(ANCHOR_UTC + offset * DAY_MS);
+  return toIso(ANCHOR_UTC + (STARTS[(year - FIRST_YEAR) * 12 + month - 1] + day - 1) * DAY_MS);
 }
 
 export const todayIso = () => new Date(Date.now() + 5.75 * 3_600_000).toISOString().slice(0, 10);
@@ -68,9 +69,11 @@ export function formatBs(iso: string | null | undefined, style: "long" | "short"
   return `${day} ${name} ${year}`;
 }
 
+const AD = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
 export function formatAd(iso: string | null | undefined) {
   if (!iso) return "";
-  return new Date(toUtc(iso)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return AD.format(toUtc(iso));
 }
 
 export function bsMonthStart(year: number, month: number) {

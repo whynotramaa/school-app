@@ -4,8 +4,19 @@ import { Text } from "./text";
 
 const PATTERN = /^(-?)([\d,]+)(\.\d+)?$/;
 
+const formatters = new Map<number, Intl.NumberFormat>();
+
+function grouping(decimals: number) {
+  let formatter = formatters.get(decimals);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    formatters.set(decimals, formatter);
+  }
+  return formatter;
+}
+
 function format(n: number, decimals: number, grouped: boolean) {
-  return grouped ? n.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : n.toFixed(decimals);
+  return grouped ? grouping(decimals).format(n) : n.toFixed(decimals);
 }
 
 function useCountUp(value: string) {
@@ -25,7 +36,7 @@ function useCountUp(value: string) {
     const began = Date.now();
     let frame = 0;
     const tick = () => {
-      const t = Math.min(1, (Date.now() - began) / 700);
+      const t = Math.min(1, (Date.now() - began) / 450);
       const eased = 1 - (1 - t) ** 3;
       setShown(format(start + (target - start) * eased, decimals, grouped));
       if (t < 1) frame = requestAnimationFrame(tick);

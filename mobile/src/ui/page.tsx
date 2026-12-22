@@ -1,9 +1,10 @@
-import { createContext, useContext, useDeferredValue, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, memo, useContext, useDeferredValue, useState, type ReactElement, type ReactNode } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { router, Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { usePullRefresh } from "~/lib/query";
 import { RpcError } from "~/lib/rpc";
 import { Button } from "./button";
 import { CircleButton, PageTitle, TopBar, useTabBarSpace } from "./chrome";
@@ -72,6 +73,7 @@ export function Page<T = unknown>({ q, children, gap = LAYOUT.section, ...props 
   const s = useStyles();
   const c = useColors();
   const pad = useTabPad(tab, bare);
+  const pull = usePullRefresh(() => q?.refetch() ?? Promise.resolve());
   const body = !q ? (children as ReactNode) : q.isPending ? <SkeletonList /> : q.isError ? <Failure error={q.error} retry={() => q.refetch()} /> : typeof children === "function" ? (children as (d: T) => ReactNode)(q.data) : children;
   return (
     <>
@@ -82,7 +84,7 @@ export function Page<T = unknown>({ q, children, gap = LAYOUT.section, ...props 
         contentContainerStyle={[s.content, { gap: LAYOUT.barGap }, pad]}
         contentInsetAdjustmentBehavior={tab ? "never" : "automatic"}
         keyboardShouldPersistTaps="handled"
-        refreshControl={q ? <RefreshControl refreshing={q.isRefetching && !q.isPending} onRefresh={() => void q.refetch()} tintColor={c.textTertiary} /> : undefined}
+        refreshControl={q ? <RefreshControl {...pull} tintColor={c.textTertiary} /> : undefined}
       >
         {top}
         <View style={{ gap }}>{body}</View>
@@ -103,11 +105,24 @@ type ListProps<T, R> = Head & {
   cards?: boolean;
 };
 
+function CellView<R>({ item, first, last, cards, render }: { item: R; first: boolean; last: boolean; cards?: boolean; render: (row: R, last: boolean) => ReactElement }) {
+  const s = useStyles();
+  if (cards) return <View style={s.card}>{render(item, last)}</View>;
+  return (
+    <View style={[s.item, first && s.first, last && s.last]}>
+      <View style={[s.clip, first && s.clipFirst, last && s.clipLast]}>{render(item, last)}</View>
+    </View>
+  );
+}
+
+const Cell = memo(CellView) as typeof CellView;
+
 export function ListPage<T, R>({ q, rows, keyOf, render, header, empty, search, searchPlaceholder = "Search", cards, ...props }: ListProps<T, R>) {
   const { tab, top, bare, ...head } = useScene(props);
   const s = useStyles();
   const c = useColors();
   const pad = useTabPad(tab, bare);
+  const pull = usePullRefresh(q.refetch);
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
   const all = q.data !== undefined ? rows(q.data) : [];
@@ -124,9 +139,10 @@ export function ListPage<T, R>({ q, rows, keyOf, render, header, empty, search, 
         keyboardShouldPersistTaps="handled"
         data={shown}
         keyExtractor={keyOf}
-        initialNumToRender={14}
-        windowSize={11}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={c.textTertiary} />}
+        initialNumToRender={10}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        refreshControl={<RefreshControl {...pull} tintColor={c.textTertiary} />}
         ListHeaderComponent={
           <View style={s.head}>
             {top}
@@ -135,16 +151,7 @@ export function ListPage<T, R>({ q, rows, keyOf, render, header, empty, search, 
           </View>
         }
         ListEmptyComponent={<View style={s.emptyCard}>{query ? <Empty title="No matches" body={`Nothing matches “${query}”.`} icon="search" /> : empty}</View>}
-        renderItem={({ item, index }) => {
-          if (cards) return <View style={s.card}>{render(item, index === shown.length - 1)}</View>;
-          const first = index === 0;
-          const last = index === shown.length - 1;
-          return (
-            <View style={[s.item, first && s.first, last && s.last]}>
-              <View style={[s.clip, first && s.clipFirst, last && s.clipLast]}>{render(item, index === shown.length - 1)}</View>
-            </View>
-          );
-        }}
+        renderItem={({ item, index }) => <Cell item={item} first={index === 0} last={index === shown.length - 1} cards={cards} render={render} />}
       />
     </>
   );

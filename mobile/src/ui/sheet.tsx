@@ -12,25 +12,29 @@ const OFF = 900;
 
 type Props = { open: boolean; onClose: () => void; title?: string; description?: string; children: ReactNode; footer?: ReactNode; scroll?: boolean };
 
-export function Sheet({ open, onClose, title, description, children, footer, scroll = true }: Props) {
+export function Sheet(props: Props) {
+  const [mounted, setMounted] = useState(props.open);
+  if (props.open && !mounted) setMounted(true);
+  return mounted ? <Panel {...props} setMounted={setMounted} /> : null;
+}
+
+function Panel({ open, onClose, title, description, children, footer, scroll = true, setMounted }: Props & { setMounted: (mounted: boolean) => void }) {
   const s = useStyles();
   const insets = useSafeAreaInsets();
   const { progress } = useReanimatedKeyboardAnimation();
   const reduced = useReducedMotion();
-  const [mounted, setMounted] = useState(open);
   const y = useSharedValue(OFF);
   const scrim = useSharedValue(0);
 
   useEffect(() => {
     if (open) {
-      setMounted(true);
       scrim.set(withTiming(1, { duration: 220 }));
       y.set(reduced ? 0 : withSpring(0, { duration: 300, dampingRatio: 0.9 }));
-    } else if (mounted) {
+    } else {
       scrim.set(withTiming(0, { duration: 180 }));
       y.set(withTiming(OFF, { duration: reduced ? 0 : 220 }, (done) => done && scheduleOnRN(setMounted, false)));
     }
-  }, [open, mounted, reduced, scrim, y]);
+  }, [open, reduced, scrim, y, setMounted]);
 
   const pan = Gesture.Pan()
     .activeOffsetY(8)
@@ -45,7 +49,7 @@ export function Sheet({ open, onClose, title, description, children, footer, scr
   const Body = scroll ? ScrollView : View;
 
   return (
-    <Modal visible={mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <Animated.View style={[StyleSheet.absoluteFill, s.scrim, shade]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />

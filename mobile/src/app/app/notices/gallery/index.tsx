@@ -1,12 +1,14 @@
 import { FlatList, useWindowDimensions, View } from "react-native";
 import { Image } from "expo-image";
+import { photo } from "~/lib/image";
 import { formatBs, todayIso } from "@campus/core/bs";
 import { go } from "~/lib/navigation";
-import { useLoad } from "~/lib/query";
+import { useLoad, usePullRefresh } from "~/lib/query";
 import { DateField, Empty, FormSheet, ScreenBar, IconButton, Page, Press, Text, TextField, useColors, useForm, useSheet } from "~/ui";
 
 export default function Gallery() {
   const q = useLoad("notices.gallery");
+  const pull = usePullRefresh(q.refetch);
   const create = useSheet();
   const c = useColors();
   const { width } = useWindowDimensions();
@@ -24,13 +26,12 @@ export default function Gallery() {
         numColumns={2}
         data={d.rows}
         keyExtractor={(a) => a.id}
-        onRefresh={() => void q.refetch()}
-        refreshing={q.isRefetching}
+        {...pull}
         ListEmptyComponent={<Empty module="notices" icon="image" title="No albums yet" body={d.canManage ? "Create an album for an event and add photos." : "Photos from school events appear here."} />}
         renderItem={({ item: a }) => (
           <Press onPress={() => go(`/app/notices/gallery/${a.id}`)} style={{ width: tile, gap: 8 }} accessibilityLabel={`${a.title}, ${a.count} photos`}>
             <View style={{ width: tile, height: tile, borderRadius: 16, overflow: "hidden", backgroundColor: c.bgSecondary }}>
-              {a.cover && <Image source={a.cover} style={{ flex: 1 }} contentFit="cover" transition={160} />}
+              {a.cover && <Image source={photo(a.cover)} style={{ flex: 1 }} contentFit="cover" transition={160} />}
             </View>
             <View style={{ gap: 4 }}>
               <Text v="label1" numberOfLines={1}>{a.title}</Text>

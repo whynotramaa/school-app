@@ -4,7 +4,8 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { todayBs } from "@campus/core/bs";
 import { authClient } from "~/lib/auth";
-import { queryClient, useAct, useLoad } from "~/lib/query";
+import { useAccount, useAct } from "~/lib/query";
+import { forgetEverything } from "~/lib/snapshot";
 import { Button, Card, Chips, Text, TextField, useColors, useForm } from "~/ui";
 
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
@@ -12,7 +13,7 @@ const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-"
 export default function Welcome() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const account = useLoad("account.state");
+  const account = useAccount();
   const accept = useAct("account.acceptInvite", { success: "You're in. Welcome to your school." });
   const create = useAct("account.createSchool", { success: "School created" });
   const [creating, setCreating] = useState(false);
@@ -68,7 +69,7 @@ export default function Welcome() {
         icon="logout"
         onPress={async () => {
           await authClient.signOut();
-          queryClient.clear();
+          forgetEverything();
         }}
       />
     </KeyboardAwareScrollView>

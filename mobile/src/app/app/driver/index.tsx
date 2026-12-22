@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { useLocationSharing } from "~/features/driver/location";
 import { Scanner } from "~/features/scan/scanner";
 import { useParams } from "~/lib/params";
 import { useAct, useLoad } from "~/lib/query";
+import type { Output } from "~/lib/rpc";
 import { Banner, Button, Card, TextField, ask, confirm, Empty, haptic, IconButton, Pill, Page, Section, Segmented, Select, Text, toast } from "~/ui";
 
 type Kind = "pickup" | "drop";
@@ -30,6 +31,15 @@ export default function Driver() {
   const blocked = (running: Kind, next: { route?: string; kind?: Kind }) =>
     ask(`${running === "pickup" ? "Pickup" : "Drop"} trip is still running`, "End it first, then you can switch.", [{ label: "End trip and switch", destructive: true, onPress: () => end.run({ tripId: active! }, { onSuccess: () => set(next) }) }]);
   const [busy, setBusy] = useState<string | null>(null);
+  const { run, pending } = mark;
+  const onMark = useCallback(
+    (studentId: string, kind: "boarded" | "dropped") => {
+      if (pending || !active) return;
+      setBusy(studentId);
+      run({ tripId: active, studentId, kind });
+    },
+    [pending, active, run],
+  );
   const scan = (code: string) => {
     const s = q.data?.students.find((x) => x.admissionNo.toLowerCase() === code.toLowerCase());
     if (!active || !s) {
@@ -72,22 +82,7 @@ export default function Driver() {
                     <>
                     {d.students.length > 6 && <TextField value={find} onChangeText={setFind} placeholder="Search students" icon="search" autoCorrect={false} accessibilityLabel="Search students" />}
                     {d.students.filter((s) => s.name.toLowerCase().includes(find.trim().toLowerCase())).map((s) => (
-                      <Card key={s.id}>
-                        <View style={{ gap: 4 }}>
-                          <Text v="title3">{s.name}</Text>
-                          <Text v="body3" color="textSecondary">{s.stop}</Text>
-                        </View>
-                        {s.dropped ? (
-                          <Pill status="approved" label="Dropped off" style={{ alignSelf: "flex-start" }} />
-                        ) : s.boarded ? (
-                          <>
-                            <Pill tone="brand" label="On bus" style={{ alignSelf: "flex-start" }} />
-                            <Button label="Mark dropped" variant="secondary" size="md" loading={mark.pending && busy === s.id} disabled={mark.pending && busy === s.id} onPress={() => { if (mark.pending) return; setBusy(s.id); mark.run({ tripId: active, studentId: s.id, kind: "dropped" }); }} />
-                          </>
-                        ) : (
-                          <Button label="Mark boarded" size="md" loading={mark.pending && busy === s.id} disabled={mark.pending && busy === s.id} onPress={() => { if (mark.pending) return; setBusy(s.id); mark.run({ tripId: active, studentId: s.id, kind: "boarded" }); }} />
-                        )}
-                      </Card>
+                      <Rider key={s.id} student={s} saving={pending && busy === s.id} onMark={onMark} />
                     ))}
                     </>
                   )}
@@ -100,3 +95,26 @@ export default function Driver() {
     </Page>
   );
 }
+
+type Student = Output<"driver.today">["students"][number];
+
+const Rider = memo(function Rider({ student: { id, name, stop, boarded, dropped }, saving, onMark }: { student: Student; saving: boolean; onMark: (studentId: string, kind: "boarded" | "dropped") => void }) {
+  return (
+    <Card>
+      <View style={{ gap: 4 }}>
+        <Text v="title3">{name}</Text>
+        <Text v="body3" color="textSecondary">{stop}</Text>
+      </View>
+      {dropped ? (
+        <Pill status="approved" label="Dropped off" style={{ alignSelf: "flex-start" }} />
+      ) : boarded ? (
+        <>
+          <Pill tone="brand" label="On bus" style={{ alignSelf: "flex-start" }} />
+          <Button label="Mark dropped" variant="secondary" size="md" loading={saving} disabled={saving} onPress={() => onMark(id, "dropped")} />
+        </>
+      ) : (
+        <Button label="Mark boarded" size="md" loading={saving} disabled={saving} onPress={() => onMark(id, "boarded")} />
+      )}
+    </Card>
+  );
+});

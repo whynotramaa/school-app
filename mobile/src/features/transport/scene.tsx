@@ -6,7 +6,9 @@ import type { Vehicle } from "@campus/core/transport";
 import { EASE_OUT, Press } from "~/ui";
 import { bus, labelTransform, van, viewBox, type Drawing, type Part } from "./vehicles";
 
-const DRAWINGS: Record<Vehicle, Drawing> = { bus: bus(), van: van() };
+const BUILD: Record<Vehicle, () => Drawing> = { bus, van };
+const built: Partial<Record<Vehicle, Drawing>> = {};
+const drawingOf = (kind: Vehicle) => (built[kind] ??= BUILD[kind]());
 const DRIVE = 40;
 
 function Layer({ d, parts, w, h, labels }: { d: Drawing; parts: Part[]; w: number; h: number; labels?: boolean }) {
@@ -19,7 +21,7 @@ function Layer({ d, parts, w, h, labels }: { d: Drawing; parts: Part[]; w: numbe
 }
 
 export function VehicleScene({ kind, active, width, label }: { kind: Vehicle; active: boolean; width: number; label: string }) {
-  const d = DRAWINGS[kind];
+  const d = drawingOf(kind);
   const reduced = useReducedMotion();
   const w = Math.min(width, d.width);
   const h = (w * d.height) / d.width;

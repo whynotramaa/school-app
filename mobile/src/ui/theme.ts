@@ -1,3 +1,4 @@
+import { createContext, createElement, useContext, type ReactNode } from "react";
 import { Platform, StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from "react-native";
 import { Easing } from "react-native-reanimated";
 import { COLORS, EASING, PASTELS, TYPE, type TypeName } from "@campus/core/tokens";
@@ -20,12 +21,20 @@ export const figure: TextStyle = { fontFamily: "SeasonMix-600" };
 export const EASE_OUT = Easing.bezier(...EASING.out);
 export const EASE_IN_OUT = Easing.bezier(...EASING.inOut);
 
+const Scheme = createContext<"light" | "dark">("light");
+
+export function SchemeProvider({ children }: { children: ReactNode }) {
+  return createElement(Scheme, { value: useColorScheme() === "dark" ? "dark" : "light" }, children);
+}
+
+export const useScheme = () => useContext(Scheme);
+
 export function useColors(): Colors {
-  return COLORS[useColorScheme() === "dark" ? "dark" : "light"];
+  return COLORS[useScheme()];
 }
 
 export function usePastel() {
-  const set = PASTELS[useColorScheme() === "dark" ? "dark" : "light"];
+  const set = PASTELS[useScheme()];
   return (i: number) => set[((i % set.length) + set.length) % set.length];
 }
 

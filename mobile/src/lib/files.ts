@@ -22,8 +22,6 @@ export async function openUrl(url: string | null | undefined) {
   }
 }
 
-export const imageKey = (url: string | null | undefined) => url?.split("?")[0];
-
 export async function shareXlsx(base64: string, filename: string) {
   const file = xlsxFile(filename);
   if (file.exists) file.delete();
@@ -37,15 +35,42 @@ export async function shareDownload(path: string, filename: string) {
   await shareFile(file, filename);
 }
 
+const MAX_SIDE = 1600;
+const LIGHT_BYTES = 500_000;
+
+async function shrink(asset: ImagePicker.ImagePickerAsset, index: number): Promise<Upload> {
+  const type = asset.mimeType ?? "image/jpeg";
+  const name = asset.fileName ?? `photo-${Date.now()}-${index}.jpg`;
+  const original = { uri: asset.uri, name, type };
+  const long = Math.max(asset.width, asset.height);
+  const portable = type === "image/jpeg" || type === "image/png" || type === "image/webp";
+  if (type === "image/gif" || (portable && long <= MAX_SIDE && (asset.fileSize ?? Infinity) <= LIGHT_BYTES)) return original;
+  try {
+    const { ImageManipulator, SaveFormat } = await import("expo-image-manipulator");
+    const png = type === "image/png";
+    const work = ImageManipulator.manipulate(asset.uri);
+    if (long > MAX_SIDE) work.resize(asset.width >= asset.height ? { width: MAX_SIDE } : { height: MAX_SIDE });
+    const image = await work.renderAsync();
+    const saved = await image.saveAsync({ compress: 0.8, format: png ? SaveFormat.PNG : SaveFormat.JPEG });
+    image.release();
+    work.release();
+    return { uri: saved.uri, name: name.replace(/\.\w+$/, "") + (png ? ".png" : ".jpg"), type: png ? "image/png" : "image/jpeg" };
+  } catch {
+    return original;
+  }
+}
+
 export async function pickImage({ camera = false, multiple = false } = {}): Promise<Upload[]> {
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.8, allowsMultipleSelection: multiple };
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 1, allowsMultipleSelection: multiple };
   if (camera) {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) return [];
   }
   const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   if (result.canceled) return [];
-  return result.assets.map((a, i) => ({ uri: a.uri, name: a.fileName ?? `photo-${Date.now()}-${i}.jpg`, type: a.mimeType ?? "image/jpeg" }));
+  const photos: Upload[] = [];
+  for (const [i, asset] of result.assets.entries()) photos.push(await shrink(asset, i));
+  return photos;
 }
 
 export async function pickDocument(types: string[] = ["*/*"]): Promise<Upload | null> {

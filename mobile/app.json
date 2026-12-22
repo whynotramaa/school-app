@@ -24,11 +24,11 @@
       "predictiveBackGestureEnabled": true
     },
     "web": { "favicon": "./assets/favicon.png" },
-    "experiments": { "typedRoutes": true },
+    "experiments": { "typedRoutes": true, "reactCompiler": true },
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-font",
+      ["expo-font", { "android": { "fonts": ["./assets/fonts/Matter-400.ttf", "./assets/fonts/Matter-500.ttf", "./assets/fonts/Matter-600.ttf", "./assets/fonts/Matter-700.ttf", "./assets/fonts/SeasonMix-500.ttf", "./assets/fonts/SeasonMix-600.ttf"] } }],
       ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 120, "backgroundColor": "#f6f6f7" }],
       "expo-image",
       "expo-web-browser",
