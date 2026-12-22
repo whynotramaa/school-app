@@ -10,7 +10,7 @@ import { fileUrl } from "@/server/files";
 import { one, type Params } from "@/server/loader";
 import { recentNotices } from "@/server/notices";
 import { getPeriods, getSections } from "@/server/queries";
-import { loadSlots } from "@/server/timetable";
+import { loadDay, loadSlots } from "@/server/timetable";
 import { studentFees, studentResults } from "@/server/student-records";
 
 function ownId(ctx: Ctx) {
@@ -29,12 +29,6 @@ async function me(ctx: Ctx) {
   return { id: student.id, name: student.name, gender: student.gender, admissionNo: student.admissionNo, photoKey: student.photoKey, rollNo: placed?.rollNo ?? null, section: section ?? null };
 }
 
-async function todaySlots(ctx: Ctx, sectionId: string | undefined, on: string) {
-  if (!sectionId) return [];
-  const [periods, slots] = await Promise.all([getPeriods(ctx.schoolId), loadSlots(ctx.schoolId, ctx.year.id, { sectionId, weekday: weekday(on) })]);
-  return periods.flatMap((p) => slots.filter((s) => s.periodId === p.id).map((s) => ({ id: s.id, period: p.name, starts: p.startsAt, ends: p.endsAt, subject: s.subject, teacher: s.teacher, room: s.room })));
-}
-
 const homeworkFor = (ctx: Ctx, sectionId: string, from?: string, to?: string) =>
   db
     .select({ id: homework.id, title: homework.title, body: homework.body, dueOn: homework.dueOn, attachments: homework.attachments, subject: subjects.name, teacher: staff.name })
@@ -48,9 +42,9 @@ const homeworkFor = (ctx: Ctx, sectionId: string, from?: string, to?: string) =>
 export async function loadMyHome(ctx: Ctx) {
   const id = ownId(ctx);
   const today = todayIso();
-  const [[self, slots, due, photoUrl], month, fees, notices, events] = await Promise.all([
+  const [[self, day, due, photoUrl], month, fees, notices, events] = await Promise.all([
     me(ctx).then((self) =>
-      Promise.all([self, todaySlots(ctx, self.section?.id, today), self.section ? homeworkFor(ctx, self.section.id, today, addDays(today, 7)) : [], fileUrl(self.photoKey)]),
+      Promise.all([self, self.section ? loadDay(ctx.schoolId, ctx.year.id, { sectionId: self.section.id }) : null, self.section ? homeworkFor(ctx, self.section.id, today, addDays(today, 7)) : [], fileUrl(self.photoKey)]),
     ),
     studentMonth(ctx, id, todayBs()),
     studentFees(ctx, id, 1),
@@ -59,7 +53,8 @@ export async function loadMyHome(ctx: Ctx) {
   ]);
   return {
     student: { name: self.name, gender: self.gender, firstName: self.name.split(" ")[0], admissionNo: self.admissionNo, rollNo: self.rollNo, section: self.section?.label ?? null, photoUrl },
-    today: slots,
+    day,
+    today: day?.classes ?? [],
     due: due.reverse().map((h) => ({ id: h.id, title: h.title, dueOn: h.dueOn, subject: h.subject })),
     attendance: { pct: month.pct, absent: month.absent, late: month.late },
     owing: fees.owing,

@@ -16,6 +16,7 @@ import { percent, visibleSections } from "@/server/attendance";
 import { sum, loadDues } from "@/server/fees";
 import { countUnreadThreads } from "@/server/messages";
 import { getSections } from "@/server/queries";
+import { loadDay } from "@/server/timetable";
 
 const live = (ctx: Ctx) => and(eq(payments.schoolId, ctx.schoolId), isNull(payments.voidedAt));
 
@@ -167,8 +168,9 @@ export async function accountantHome(ctx: Ctx) {
 
 export async function teacherHome(ctx: Ctx) {
   const today = todayIso();
-  const [mine, attendance, [homeworkDue], unread, sheets] = await Promise.all([
+  const [mine, day, attendance, [homeworkDue], unread, sheets] = await Promise.all([
     visibleSections(ctx),
+    ctx.staffId ? loadDay(ctx.schoolId, ctx.year.id, { staffId: ctx.staffId }) : null,
     visibleSections(ctx).then((all) => studentAttendanceToday(ctx, all.map((s) => s.id))),
     db
       .select({ n: count() })
@@ -186,6 +188,7 @@ export async function teacherHome(ctx: Ctx) {
       .where(and(eq(teachingAssignments.schoolId, ctx.schoolId), eq(teachingAssignments.yearId, ctx.year.id), eq(teachingAssignments.staffId, ctx.staffId ?? ""), isNull(examSubjects.lockedAt))),
   ]);
   return {
+    day,
     sections: mine.map((s) => ({ id: s.id, label: s.label, taken: attendance.submitted.has(s.id) })),
     homeworkDue: homeworkDue.n,
     unread,
