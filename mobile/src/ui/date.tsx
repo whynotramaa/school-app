@@ -92,7 +92,7 @@ export function TimeField({ label, value, onChange, error }: { label?: string; v
       <Sheet open={open} onClose={() => setOpen(false)} title={label ?? "Time"}>
         <View style={s.time}>
           <Spin label="Hour" value={h} onStep={(d) => set(h + d, m)} />
-          <Text v="display3">:</Text>
+          <Text v="headline1">:</Text>
           <Spin label="Minute" value={m} onStep={(d) => set(h, m + d * 5)} />
         </View>
       </Sheet>
@@ -104,7 +104,7 @@ function Spin({ label, value, onStep }: { label: string; value: number; onStep: 
   return (
     <View style={{ alignItems: "center", gap: 8 }} accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: String(value) }} accessibilityActions={[{ name: "increment" }, { name: "decrement" }]} onAccessibilityAction={(e) => onStep(e.nativeEvent.actionName === "increment" ? 1 : -1)}>
       <IconButton icon="chevron-up" label={`${label} up`} onPress={() => { onStep(1); }} tone="filled" />
-      <Text v="display3" num>{String(value).padStart(2, "0")}</Text>
+      <Text v="headline1" num>{String(value).padStart(2, "0")}</Text>
       <IconButton icon="chevron-down" label={`${label} down`} onPress={() => { onStep(-1); }} tone="filled" />
     </View>
   );

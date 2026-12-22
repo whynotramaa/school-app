@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
-import { Art } from "./art";
 import { Icon } from "./icon";
 import { Press } from "./press";
 import { Text } from "./text";
@@ -11,15 +10,14 @@ export function Card({ children, style, padded = true }: { children: ReactNode; 
   return <View style={[s.card, padded && s.padded, style]}>{children}</View>;
 }
 
-export function Section({ title, action, children, description, art }: { title?: string; description?: string; action?: ReactNode; children: ReactNode; art?: string }) {
+export function Section({ title, action, children, description }: { title?: string; description?: string; action?: ReactNode; children: ReactNode }) {
   const s = useStyles();
   return (
     <View style={s.section}>
       {(title || action) && (
-        <View style={[s.head, !!art && { alignItems: "center" }]}>
-          {art ? <Art name={art} size={36} pop /> : null}
+        <View style={[s.head, !description && { alignItems: "center" }]}>
           <View style={{ flex: 1, gap: 4 }}>
-            {title && <Text v="title1" accessibilityRole="header">{title}</Text>}
+            {title && <Text v="title2" accessibilityRole="header">{title}</Text>}
             {description && <Text v="body3" color="textSecondary">{description}</Text>}
           </View>
           {action}
@@ -47,8 +45,8 @@ export function Fact({ label, value }: { label: string; value: ReactNode }) {
 export function SeeAll({ label = "See all", icon, onPress }: { label?: string; icon?: string; onPress: () => void }) {
   return (
     <Press onPress={onPress} scaleTo={0.97} accessibilityLabel={label} hitSlop={12} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-      {icon ? <Icon name={icon} size={16} color="textTertiary" /> : null}
-      <Text v="label2" color="textTertiary">{label}</Text>
+      {icon ? <Icon name={icon} size={16} color="textSecondary" /> : null}
+      <Text v="label2" color="textSecondary">{label}</Text>
     </Press>
   );
 }
@@ -61,6 +59,6 @@ const useStyles = themed((c) => ({
   card: surface(c),
   padded: { padding: 20, gap: 16 },
   section: { gap: 12 },
-  head: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  head: { flexDirection: "row", alignItems: "flex-start", gap: 12, minHeight: 24 },
   divider: { height: 1, backgroundColor: c.borderSubtle },
 }));

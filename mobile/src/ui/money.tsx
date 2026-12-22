@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { formatPaisa } from "@campus/core/money";
 import { Text } from "./text";
-import { figure, type ColorName } from "./theme";
+import type { ColorName } from "./theme";
 import type { TypeName } from "@campus/core/tokens";
 
 export function moneyParts(paisa: number) {
@@ -19,12 +19,12 @@ export function compactRupees(paisa: number) {
   return { prefix: moneyParts(paisa).prefix, value: sign + value };
 }
 
-export function Money({ paisa, v = "headline2", prefixV = "title2", color = "textPrimary", prefix = true }: { paisa: number; v?: TypeName; prefixV?: TypeName; color?: ColorName; prefix?: boolean }) {
+export function Money({ paisa, v = "headline2", prefixV = "label1", color = "textPrimary", prefix = true }: { paisa: number; v?: TypeName; prefixV?: TypeName; color?: ColorName; prefix?: boolean }) {
   const { prefix: symbol, digits } = moneyParts(paisa);
   return (
     <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }} accessible accessibilityLabel={formatPaisa(paisa)}>
       {prefix ? <Text v={prefixV} color="textTertiary">{symbol}</Text> : null}
-      <Text v={v} color={color} num style={figure}>{digits}</Text>
+      <Text v={v} color={color} num>{digits}</Text>
     </View>
   );
 }

@@ -48,6 +48,6 @@ export function ToastHost() {
 }
 
 const useStyles = themed((c) => ({
-  toast: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 16, marginBottom: 8, paddingVertical: 16, paddingHorizontal: 16, borderRadius: 16, backgroundColor: c.inkFill, alignSelf: "center", maxWidth: 480, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  toast: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 16, marginBottom: 8, paddingVertical: 16, paddingHorizontal: 16, borderRadius: 16, backgroundColor: c.inkFill, alignSelf: "center", maxWidth: 480 },
   text: { flexShrink: 1 },
 }));

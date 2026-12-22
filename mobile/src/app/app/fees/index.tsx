@@ -6,7 +6,7 @@ import { Button, compactRupees, Empty, Group, Page, Pill, Row, Section, Stat, St
 const LINKS = [
   ["/app/fees/invoices", "Invoices", "file"],
   ["/app/fees/dues", "Dues", "clock"],
-  ["/app/fees/refunds", "Refunds", "arrow-left"],
+  ["/app/fees/refunds", "Refunds", "refund"],
   ["/app/fees/structure", "Structure and concessions", "layers"],
   ["/app/fees/reports", "Reports", "chart"],
 ] as const;

@@ -28,8 +28,8 @@ export default function Visitors() {
         header={(x) => (
           <>
             <Group>
-              <Row title="Gate passes" subtitle="Early leave with guardian notice" icon="logout" onPress={() => go("/app/front-office/gate-passes")} />
-              <Row title="Infirmary" subtitle="Sick bay visits" icon="heart" onPress={() => go("/app/front-office/infirmary")} last />
+              <Row title="Gate passes" subtitle="Early leave with guardian notice" icon="exit" onPress={() => go("/app/front-office/gate-passes")} />
+              <Row title="Infirmary" subtitle="Sick bay visits" icon="infirmary" onPress={() => go("/app/front-office/infirmary")} last />
             </Group>
             <DateField label="Visitors on" value={x.date} onChange={(v) => set({ date: v })} />
           </>

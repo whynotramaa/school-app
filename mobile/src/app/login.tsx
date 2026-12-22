@@ -210,6 +210,6 @@ const useStyles = themed((c) => ({
   boxError: { borderColor: c.error },
   hidden: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, opacity: 0.011, color: "transparent" },
   resend: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  pill: { position: "absolute", left: 20, right: 20, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 16, paddingHorizontal: 20, borderRadius: 20, backgroundColor: c.bg, borderWidth: 1, borderColor: c.bgSecondary, shadowColor: "#18181b", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  pill: { position: "absolute", left: 20, right: 20, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 16, paddingHorizontal: 20, borderRadius: 20, backgroundColor: c.bg, borderWidth: 1, borderColor: c.borderModerate },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.success },
 }));

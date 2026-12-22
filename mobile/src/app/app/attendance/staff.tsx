@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { MarkPicker, TINT, type Mark } from "~/features/attendance/marks";
+import { MarkPicker, ROW_HUE, type Mark } from "~/features/attendance/marks";
 import { ExportButton } from "~/lib/export";
 import { useParams } from "~/lib/params";
 import { useAct, useLoad } from "~/lib/query";
-import { Avatar, Banner, Button, Card, DateField, Empty, Group, Page, Text, TimeField, useColors } from "~/ui";
+import { Avatar, Banner, Button, Card, DateField, Empty, Group, Page, Text, TimeField, useColors, useHues } from "~/ui";
 
 export default function StaffAttendance() {
   const [p, set] = useParams("on");
   const q = useLoad("attendance.staff", p);
   const c = useColors();
+  const hues = useHues();
   const [rows, setRows] = useState(q.data?.rows ?? []);
   useEffect(() => { if (q.data) setRows(q.data.rows); }, [q.data]);
   const save = useAct("attendance.saveStaffAttendance", { success: "Staff attendance saved" });
@@ -28,9 +29,9 @@ export default function StaffAttendance() {
               <Banner tone="info">Approved leave is filled in for you. Everyone else starts as present.</Banner>
               <Group>
                 {rows.map((r, i) => {
-                  const tint = TINT[r.status as Mark];
+                  const tint = ROW_HUE[r.status as Mark];
                   return (
-                    <View key={r.staffId} style={{ padding: 16, gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.borderSubtle, backgroundColor: tint ? c[tint] : undefined }}>
+                    <View key={r.staffId} style={{ paddingHorizontal: 20, paddingVertical: 16, gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.borderSubtle, backgroundColor: tint ? hues[tint].tint : undefined }}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                         <Avatar name={r.name} gender={r.gender} size={36} />
                         <View style={{ flex: 1 }}>

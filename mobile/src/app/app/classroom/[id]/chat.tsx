@@ -10,21 +10,7 @@ import { PollSheet } from "~/features/classroom/poll-sheet";
 import { pickDocument, pickImage } from "~/lib/files";
 import { useAct, useLoad } from "~/lib/query";
 import { asFile, type Upload } from "~/lib/rpc";
-import { Art, Empty, Halftone, Icon, Page, Press, ScreenBar, Sheet, subjectArt, surface, Text, themed, toast, useColors, useSheet, useWiggle } from "~/ui";
-
-function ShareTile({ art, title, subtitle, onPress }: { art: string; title: string; subtitle: string; onPress: () => void }) {
-  const s = useStyles();
-  const w = useWiggle();
-  return (
-    <Press onPress={onPress} onPressIn={w.onPressIn} onPressOut={w.onPressOut} accessibilityLabel={`${title}, ${subtitle}`} style={s.share}>
-      <Art name={art} size={44} wiggle={w.value} />
-      <View style={{ gap: 2 }}>
-        <Text v="label1">{title}</Text>
-        <Text v="body3" color="textTertiary">{subtitle}</Text>
-      </View>
-    </Press>
-  );
-}
+import { Empty, Icon, LinkGrid, Page, Press, ScreenBar, Sheet, surface, Text, themed, toast, useSheet } from "~/ui";
 
 const Message = memo(
   function Message({ item }: { item: MessageItem }) {
@@ -47,7 +33,6 @@ export default function ClassChat() {
   const { id, channel = "class" } = useLocalSearchParams<{ id: string; channel?: string }>();
   const q = useLoad("classroom.chat", { id, channel }, { refetchInterval: 4000 });
   const s = useStyles();
-  const c = useColors();
   const insets = useSafeAreaInsets();
   const keyboard = useReanimatedKeyboardAnimation();
   const list = useRef<FlatList<Item>>(null);
@@ -122,8 +107,6 @@ export default function ClassChat() {
           maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 80 }}
           ListFooterComponent={
             <View style={s.intro}>
-              <Halftone color={c.brand} width={160} height={110} opacity={0.28} />
-              <Art name={room.id === "class" ? "message" : subjectArt(room.name)} size={56} pop />
               <View style={{ flex: 1, gap: 4 }}>
                 <Text v="title3">{room.name}</Text>
                 <Text v="label3" color="textSecondary">{label}{room.teacher ? ` · ${room.teacher}` : ""}</Text>
@@ -144,18 +127,20 @@ export default function ClassChat() {
           <Composer onSend={onSend} onAttach={() => attach.show()} uploads={uploads} onRemove={(uri) => setUploads((u) => u.filter((x) => x.uri !== uri))} placeholder={room.id === "class" ? "Message the class" : `Message #${room.name}`} />
         ) : (
           <View style={[s.readonly, { paddingBottom: 12 + insets.bottom }]}>
-            <Art name="lock" size={24} />
+            <Icon name="lock" size={18} color="textTertiary" />
             <Text v="body3" color="textTertiary">Only the {room.name} teacher can post here</Text>
           </View>
         )}
       </Animated.View>
       <Sheet open={attach.open} onClose={attach.close} title="Share">
-        <View style={s.shareGrid}>
-          <ShareTile art="image" title="Photo" subtitle="From your gallery" onPress={() => add("photo")} />
-          <ShareTile art="camera" title="Camera" subtitle="Take a photo" onPress={() => add("camera")} />
-          <ShareTile art="file" title="Document" subtitle="PDF or image" onPress={() => add("file")} />
-          <ShareTile art="chart" title="Poll" subtitle="Ask everyone" onPress={() => { attach.close(); poll.show(); }} />
-        </View>
+        <LinkGrid
+          items={[
+            { icon: "image", label: "Photo", onPress: () => add("photo") },
+            { icon: "camera", label: "Camera", onPress: () => add("camera") },
+            { icon: "file", label: "Document", onPress: () => add("file") },
+            { icon: "chart", label: "Poll", onPress: () => { attach.close(); poll.show(); } },
+          ]}
+        />
       </Sheet>
       {poll.open && <PollSheet sectionId={id} subjectId={subjectId} onClose={poll.close} />}
     </View>
@@ -166,8 +151,6 @@ const useStyles = themed((c) => ({
   page: { flex: 1 },
   list: { flexGrow: 1, paddingTop: 16, paddingBottom: 16 },
   intro: { ...surface(c, 20), flexDirection: "row", alignItems: "center", gap: 16, padding: 16, marginHorizontal: 16, marginBottom: 8, overflow: "hidden" },
-  shareGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  share: { ...surface(c, 20), flexBasis: "45%", flexGrow: 1, minHeight: 120, padding: 16, justifyContent: "space-between", gap: 12 },
   time: { marginTop: 4 },
   timeMine: { alignSelf: "flex-end", marginRight: 26 },
   timeTheirs: { marginLeft: 66 },

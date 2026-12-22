@@ -7,6 +7,7 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
+    "icons": "node scripts/icons.mjs",
     "tokens": "tsx scripts/tokens-css.ts"
   },
   "dependencies": {
@@ -14,6 +15,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "runeicons": "0.1.0",
     "tsx": "^4.23.15"
   }
 }

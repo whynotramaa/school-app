@@ -28,6 +28,7 @@ export default function Timetable() {
             <Text v="body3" color="textSecondary">{d.slots.length} periods a week</Text>
             <DayStrip day={day} today={today} onChange={setDay} />
             <DayPeriods
+              today={weekday(todayIso())}
               periods={d.periods}
               slots={d.slots}
               day={day}

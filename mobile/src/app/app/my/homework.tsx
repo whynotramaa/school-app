@@ -2,10 +2,11 @@ import { useState } from "react";
 import { View } from "react-native";
 import { formatBs, todayIso } from "@campus/core/bs";
 import { useLoad } from "~/lib/query";
-import { Card, Empty, FileLinks, ListPage, Pill, Text, ToggleChip } from "~/ui";
+import { Card, Empty, FileLinks, ListPage, Pill, subjectHue, Text, ToggleChip, useHues } from "~/ui";
 
 export default function MyHomework() {
   const q = useLoad("my.homework");
+  const hues = useHues();
   const today = todayIso();
   const [upcoming, setUpcoming] = useState(true);
   return (
@@ -28,7 +29,7 @@ export default function MyHomework() {
         <Card>
           <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
             <View style={{ flex: 1, gap: 4 }}>
-              <Text v="label3" color="textTertiary">{r.subject}{r.teacher ? ` · ${r.teacher}` : ""}</Text>
+              <Text v="label3" style={{ color: hues[subjectHue(r.subject)].ink }}>{r.subject}{r.teacher ? ` · ${r.teacher}` : ""}</Text>
               <Text v="title3">{r.title}</Text>
             </View>
             <Pill tone={r.dueOn === today ? "warning" : r.dueOn < today ? "neutral" : "brand"} label={r.dueOn === today ? "Due today" : formatBs(r.dueOn, "short")} style={{ alignSelf: "flex-start" }} />

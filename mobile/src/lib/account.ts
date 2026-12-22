@@ -31,31 +31,34 @@ export const ROLE_TAB: Record<Role, { label: string; icon: string; href: string 
   driver: { label: "Trips", icon: "bus", href: "/app/driver" },
 };
 
-export type Module = { section: string; href: string; label: string; icon: string; desc?: string };
+export type Module = { section: string; href: string; label: string; icon: string; keywords?: string };
 
 const STUDENT_MODULES: Module[] = [
-  { section: "My day", href: "/app/my/id-card", label: "ID card", icon: "idcard", desc: "Show at the gate" },
-  { section: "My day", href: "/app/my/timetable", label: "Timetable", icon: "calendar", desc: "Periods, teachers" },
-  { section: "My day", href: "/app/my/homework", label: "Homework", icon: "book", desc: "Due this week" },
-  { section: "My day", href: "/app/my/diary", label: "Class diary", icon: "edit", desc: "Notes from class" },
-  { section: "My day", href: "/app/my/bus", label: "My bus", icon: "bus", desc: "Route, live location" },
-  { section: "Progress", href: "/app/my/attendance", label: "Attendance", icon: "clipboard", desc: "Present, absent" },
-  { section: "Progress", href: "/app/my/results", label: "Results", icon: "award", desc: "Marks, report cards" },
-  { section: "School", href: "/app/calendar", label: "Calendar", icon: "calendar", desc: "Holidays, events" },
-  { section: "School", href: "/app/my/fees", label: "Fees", icon: "wallet", desc: "Dues, receipts" },
-  { section: "School", href: "/app/my/leave", label: "Leave", icon: "leaf", desc: "Apply, track" },
-  { section: "School", href: "/app/notices/gallery", label: "Gallery", icon: "image", desc: "Photos, albums" },
+  { section: "Every day", href: "/app/my/timetable", label: "Timetable", icon: "timetable" },
+  { section: "Every day", href: "/app/my/homework", label: "Homework", icon: "book" },
+  { section: "Every day", href: "/app/my/diary", label: "Class diary", icon: "diary" },
+  { section: "Every day", href: "/app/my/bus", label: "My bus", icon: "bus" },
+  { section: "My record", href: "/app/my/attendance", label: "Attendance", icon: "clipboard" },
+  { section: "My record", href: "/app/my/results", label: "Results", icon: "award" },
+  { section: "My record", href: "/app/my/fees", label: "Fees", icon: "wallet" },
+  { section: "My record", href: "/app/my/leave", label: "Leave", icon: "leaf" },
+  { section: "School", href: "/app/calendar", label: "Calendar", icon: "calendar" },
+  { section: "School", href: "/app/notices/gallery", label: "Gallery", icon: "gallery" },
 ];
 
-const describe = (keywords?: string) =>
-  keywords
-    ?.split(" ")
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase() + w.slice(1))
-    .join(", ");
+const GLYPH: Record<string, string> = {
+  "/app/attendance/staff": "tick",
+  "/app/timetable": "timetable",
+  "/app/leave/students": "away",
+  "/app/messages/ptm": "meeting",
+  "/app/certificates": "certificate",
+};
+
+const SHELF: Record<string, string> = { Daily: "School day", Academics: "School day", People: "People", Community: "People" };
 
 export function modulesFor(role: Role, roles: readonly Role[] = [role]): Module[] {
-  const tab = ROLE_TAB[role].href;
   if (role === "student") return STUDENT_MODULES;
-  return navFor(roles).flatMap((s) => s.items.filter((i) => i.href !== "/app" && i.href !== "/app/notices" && i.href !== tab).map((i) => ({ section: s.title ?? "", href: i.href, label: i.label, icon: i.icon, desc: describe(i.keywords) })));
+  const elsewhere = ["/app", "/app/notices", ROLE_TAB[role].href];
+  const modules = navFor(roles).flatMap((s) => s.items.filter((i) => !elsewhere.includes(i.href)).map((i) => ({ section: i.href === "/app/transport" ? "Office" : (SHELF[s.title ?? ""] ?? "Office"), href: i.href, label: i.label, icon: GLYPH[i.href] ?? i.icon, keywords: i.keywords })));
+  return ["School day", "People", "Office"].flatMap((shelf) => modules.filter((m) => m.section === shelf));
 }

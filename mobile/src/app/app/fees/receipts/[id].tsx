@@ -21,7 +21,7 @@ export default function Receipt() {
           <Card>
             <View style={{ gap: 4 }}>
               <Text v="label2" color="textTertiary">FEE RECEIPT · {school.name}</Text>
-              <Text v="moment2" num>No. {payment.receiptNo}</Text>
+              <Text v="headline2" num>No. {payment.receiptNo}</Text>
               <Text v="body3" color="textSecondary">{formatBs(payment.receivedOn)}</Text>
             </View>
             <Divider />

@@ -5,7 +5,7 @@ import { queryClient } from "./query";
 
 const SCREENS = new Set<unknown>(["account.state", "home.load", "my.home", "notices.list", "classroom.list"]);
 const MAX_AGE = 3 * 86_400_000;
-const build = `${Constants.expoConfig?.version}`;
+const build = `${Constants.expoConfig?.version}-2`;
 const file = new File(Paths.cache, "first-screen.json");
 
 type Snapshot = { build: string; queries: { key: QueryKey; data: unknown; at: number }[] };
