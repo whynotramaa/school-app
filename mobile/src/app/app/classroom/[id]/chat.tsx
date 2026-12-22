@@ -1,12 +1,11 @@
-import { useMemo, useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { FlatList, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { addDays, formatBs, todayIso } from "@campus/core/bs";
-import { formatTime } from "@campus/core/time";
-import { Appear, Bubble, Composer, DayLabel, type ChatMessage } from "~/features/classroom/chat-parts";
+import { Appear, Bubble, Composer, DayLabel } from "~/features/classroom/chat-parts";
+import { useTimeline, type Item, type MessageItem, type Pending } from "~/features/classroom/timeline";
 import { PollSheet } from "~/features/classroom/poll-sheet";
 import { pickDocument, pickImage } from "~/lib/files";
 import { useAct, useLoad } from "~/lib/query";
@@ -27,21 +26,22 @@ function ShareTile({ art, title, subtitle, onPress }: { art: string; title: stri
   );
 }
 
-type Pending = ChatMessage & { realId?: string; known: Set<string> };
-type Item = { key: string; day: string } | { key: string; m: ChatMessage; first: boolean; last: boolean; time: string | null; sending: boolean; animate: boolean };
+const Message = memo(
+  function Message({ item }: { item: MessageItem }) {
+    const s = useStyles();
+    const { m } = item;
+    return (
+      <Appear animate={item.animate} mine={m.mine}>
+        <Bubble m={m} first={item.first} last={item.last} sending={item.sending} />
+        {item.time ? <Text v="label3" color="textTertiary" style={[s.time, m.mine ? s.timeMine : s.timeTheirs]}>{item.sending ? "Sending" : item.time}</Text> : null}
+      </Appear>
+    );
+  },
+  ({ item: a }, { item: b }) => a.m === b.m && a.first === b.first && a.last === b.last && a.time === b.time && a.sending === b.sending,
+);
 
-const NEPAL = 5.75 * 3_600_000;
-const local = (iso: string) => new Date(new Date(iso).getTime() + NEPAL).toISOString();
-
-function dayLabel(date: string) {
-  const today = todayIso();
-  if (date === today) return "Today";
-  if (date === addDays(today, -1)) return "Yesterday";
-  return formatBs(date, "short");
-}
-
-const joins = (a?: ChatMessage, b?: ChatMessage) =>
-  !!a && !!b && a.authorId === b.authorId && !a.poll && !b.poll && Math.abs(new Date(b.at).getTime() - new Date(a.at).getTime()) < 180_000 && local(a.at).slice(0, 10) === local(b.at).slice(0, 10);
+const keyOf = (item: Item) => item.key;
+const renderItem = ({ item }: { item: Item }) => ("day" in item ? <DayLabel label={item.day} /> : <Message item={item} />);
 
 export default function ClassChat() {
   const { id, channel = "class" } = useLocalSearchParams<{ id: string; channel?: string }>();
@@ -52,48 +52,31 @@ export default function ClassChat() {
   const keyboard = useReanimatedKeyboardAnimation();
   const list = useRef<FlatList<Item>>(null);
   const atEnd = useRef(true);
-  const seen = useRef<Set<string> | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
   const [uploads, setUploads] = useState<Upload[]>([]);
-  const [fresh, setFresh] = useState(0);
   const attach = useSheet();
   const poll = useSheet();
   const send = useAct("classroom.send", { quiet: true });
   const subjectId = channel === "class" ? "" : channel;
   const lift = useAnimatedStyle(() => ({ paddingBottom: Math.max(0, -keyboard.height.get()) }));
 
-  const items = useMemo(() => {
-    const real = q.data?.messages ?? [];
-    if (q.data && !seen.current) seen.current = new Set(real.map((m) => m.id));
-    const claimed = new Map<string, Pending>();
-    for (const p of pending) {
-      const match = real.find((m) => !claimed.has(m.id) && (p.realId ? m.id === p.realId : m.mine && m.body === p.body && !p.known.has(m.id)));
-      if (match) claimed.set(match.id, p);
-    }
-    const done = new Set([...claimed.values()].map((p) => p.id));
-    const all: ChatMessage[] = [...real.map((m) => { const p = claimed.get(m.id); return p ? { ...m, id: p.id, local: p.local } : m; }), ...pending.filter((p) => !done.has(p.id))];
-    const out: Item[] = [];
-    all.forEach((m, i) => {
-      const prev = all[i - 1];
-      const next = all[i + 1];
-      const day = local(m.at).slice(0, 10);
-      if (!prev || local(prev.at).slice(0, 10) !== day) out.push({ key: `day-${day}`, day: dayLabel(day) });
-      const last = !joins(m, next);
-      const sending = !!m.local && !done.has(m.id);
-      out.push({ key: m.id, m, first: !joins(prev, m), last, time: last ? formatTime(local(m.at).slice(11, 16)) : null, sending, animate: sending || (!m.mine && !!seen.current && !seen.current.has(m.id)) });
-    });
-    return out;
-  }, [q.data, pending]);
+  const { items, fresh, setFresh } = useTimeline(q.data?.messages, pending, atEnd);
 
   if (!q.data) return <Page q={q} title="Chat">{() => null}</Page>;
   const { channel: room, canPost, label } = q.data;
+
+  function toLatest() {
+    atEnd.current = true;
+    setFresh(0);
+    requestAnimationFrame(() => list.current?.scrollToOffset({ offset: 0, animated: true }));
+  }
 
   function onSend(body: string) {
     const files = uploads;
     const temp: Pending = { id: `local-${Date.now()}`, body, authorId: "me", authorName: "You", fromStaff: false, mine: true, at: new Date().toISOString(), attachments: [], poll: null, local: { uploads: files }, known: new Set(q.data?.messages.map((m) => m.id)) };
     setPending((p) => [...p, temp]);
     setUploads([]);
-    atEnd.current = true;
+    toLatest();
     send.runAsync({ sectionId: id, subjectId, body, files: files.map(asFile) }).then(
       (res) => {
         setPending((p) => p.map((x) => (x.id === temp.id ? { ...x, realId: res.id } : x)));
@@ -114,19 +97,8 @@ export default function ClassChat() {
   }
 
   function onScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
-    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-    atEnd.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - 80;
+    atEnd.current = e.nativeEvent.contentOffset.y < 80;
     if (atEnd.current && fresh) setFresh(0);
-  }
-
-  function onGrow() {
-    const real = q.data?.messages ?? [];
-    if (atEnd.current) list.current?.scrollToEnd({ animated: !!seen.current && seen.current.size > 0 });
-    else {
-      const unseen = real.filter((m) => !m.mine && !seen.current?.has(m.id)).length;
-      if (unseen) setFresh(unseen);
-    }
-    real.forEach((m) => seen.current?.add(m.id));
   }
 
   return (
@@ -138,14 +110,17 @@ export default function ClassChat() {
           style={{ flex: 1 }}
           contentContainerStyle={s.list}
           data={items}
-          keyExtractor={(i) => i.key}
+          keyExtractor={keyOf}
           keyboardDismissMode="interactive"
           keyboardShouldPersistTaps="handled"
           onScroll={onScroll}
           scrollEventThrottle={64}
-          onContentSizeChange={onGrow}
-          onLayout={() => atEnd.current && list.current?.scrollToEnd({ animated: false })}
-          ListHeaderComponent={
+          inverted
+          initialNumToRender={14}
+          maxToRenderPerBatch={8}
+          windowSize={9}
+          maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 80 }}
+          ListFooterComponent={
             <View style={s.intro}>
               <Halftone color={c.brand} width={160} height={110} opacity={0.28} />
               <Art name={room.id === "class" ? "message" : subjectArt(room.name)} size={56} pop />
@@ -157,19 +132,10 @@ export default function ClassChat() {
             </View>
           }
           ListEmptyComponent={<Empty title="No messages yet" body={canPost ? "Start the conversation. Messages appear here for everyone in the channel." : "Messages from the teacher appear here."} icon="message" />}
-          renderItem={({ item }) =>
-            "day" in item ? (
-              <DayLabel label={item.day} />
-            ) : (
-              <Appear animate={item.animate} mine={item.m.mine}>
-                <Bubble m={item.m} first={item.first} last={item.last} sending={item.sending} />
-                {item.time ? <Text v="label3" color="textTertiary" style={[s.time, item.m.mine ? s.timeMine : s.timeTheirs]}>{item.sending ? "Sending" : item.time}</Text> : null}
-              </Appear>
-            )
-          }
+          renderItem={renderItem}
         />
         {fresh > 0 && (
-          <Press onPress={() => { atEnd.current = true; setFresh(0); list.current?.scrollToEnd({ animated: true }); }} style={s.fresh} accessibilityLabel={`${fresh} new messages. Jump to latest`}>
+          <Press onPress={toLatest} style={s.fresh} accessibilityLabel={`${fresh} new messages. Jump to latest`}>
             <Icon name="chevron-down" size={16} color="onInk" />
             <Text v="label2" color="onInk">{fresh} new</Text>
           </Press>
@@ -198,7 +164,7 @@ export default function ClassChat() {
 
 const useStyles = themed((c) => ({
   page: { flex: 1 },
-  list: { flexGrow: 1, justifyContent: "flex-end", paddingTop: 16, paddingBottom: 16 },
+  list: { flexGrow: 1, paddingTop: 16, paddingBottom: 16 },
   intro: { ...surface(c, 20), flexDirection: "row", alignItems: "center", gap: 16, padding: 16, marginHorizontal: 16, marginBottom: 8, overflow: "hidden" },
   shareGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   share: { ...surface(c, 20), flexBasis: "45%", flexGrow: 1, minHeight: 120, padding: 16, justifyContent: "space-between", gap: 12 },

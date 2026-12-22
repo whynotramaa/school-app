@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { photo } from "~/lib/image";
 import { idCardsHtml, printHtml } from "~/features/print/documents";
 import { useParams } from "~/lib/params";
 import { useLoad } from "~/lib/query";
@@ -27,7 +28,7 @@ export default function IdCards() {
           title={r.name}
           subtitle={`${r.section ?? ""}${r.rollNo ? ` · Roll ${r.rollNo}` : ""} · ${r.admissionNo}`}
           meta={[r.bloodGroup && `Blood ${r.bloodGroup}`, r.phone].filter(Boolean).join(" · ") || null}
-          leading={r.photoUrl ? <Image source={r.photoUrl} style={{ width: 44, height: 56, borderRadius: 8 }} /> : <Avatar name={r.name} size={44} />}
+          leading={r.photoUrl ? <Image source={photo(r.photoUrl)} style={{ width: 44, height: 56, borderRadius: 8 }} /> : <Avatar name={r.name} size={44} />}
           last={last}
         />
       )}

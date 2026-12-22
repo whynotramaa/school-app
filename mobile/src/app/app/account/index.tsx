@@ -3,7 +3,7 @@ import { authClient, API_URL } from "~/lib/auth";
 import { useSchool } from "~/lib/account";
 import { setAppearance, useAppearance, type AppearancePref } from "~/lib/appearance";
 import { go } from "~/lib/navigation";
-import { queryClient } from "~/lib/query";
+import { forgetEverything, startOver } from "~/lib/snapshot";
 import { Avatar, Card, confirm, Enter, Group, haptic, Icon, Page, Pill, Row, Section, Segmented, Text, toast } from "~/ui";
 
 const OPTIONS: { value: AppearancePref; label: string }[] = [
@@ -21,14 +21,13 @@ export default function Account() {
     const { error } = await authClient.organization.setActive({ organizationId: schoolId });
     if (error) return toast.error(error.message ?? "Couldn't switch schools.");
     haptic.success();
-    queryClient.clear();
-    await queryClient.invalidateQueries();
+    startOver();
   }
 
   function signOut() {
     confirm("Sign out?", "You'll need a new code from your email to sign back in.", "Sign out", async () => {
       await authClient.signOut();
-      queryClient.clear();
+      forgetEverything();
     });
   }
 

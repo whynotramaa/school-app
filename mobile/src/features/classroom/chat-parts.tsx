@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ScrollView, TextInput, View } from "react-native";
+import { ScrollView, TextInput, View, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
-import { imageKey, openUrl } from "~/lib/files";
+import { photo } from "~/lib/image";
+import { openUrl } from "~/lib/files";
 import Animated, { interpolate, interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
@@ -27,9 +28,14 @@ export type ChatMessage = {
 
 export function Appear({ animate, mine, children }: { animate: boolean; mine: boolean; children: ReactNode }) {
   const reduced = useReducedMotion();
-  const t = useSharedValue(animate && !reduced ? 0 : 1);
+  const [entering] = useState(animate && !reduced);
+  return entering ? <Pop mine={mine}>{children}</Pop> : <View>{children}</View>;
+}
+
+function Pop({ mine, children }: { mine: boolean; children: ReactNode }) {
+  const t = useSharedValue(0);
   useEffect(() => {
-    if (t.get() < 1) t.set(withSpring(1, { damping: 16, stiffness: 220, mass: 0.8 }));
+    t.set(withSpring(1, { damping: 16, stiffness: 220, mass: 0.8 }));
   }, [t]);
   const style = useAnimatedStyle(() => ({
     opacity: Math.min(1, t.get() * 1.6),
@@ -38,9 +44,29 @@ export function Appear({ animate, mine, children }: { animate: boolean; mine: bo
   return <Animated.View style={[{ transformOrigin: mine ? "bottom right" : "bottom left" }, style]}>{children}</Animated.View>;
 }
 
-export function Bubble({ m, first, last, sending }: { m: ChatMessage; first: boolean; last: boolean; sending?: boolean }) {
+function Poll({ body, poll, tail }: { body: string; poll: NonNullable<ChatMessage["poll"]>; tail: ViewStyle }) {
   const s = useStyles();
   const vote = useVote();
+  const voted = poll.choices.length > 0;
+  return (
+    <View style={[s.poll, tail]}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Icon name="chart" size={16} color="textSecondary" />
+        <Text v="label3" color="textSecondary">Poll</Text>
+      </View>
+      <Text v="title3">{body}</Text>
+      <View style={{ gap: 8 }}>
+        {poll.options.map((o, i) => (
+          <PollOption key={i} label={o.label} votes={o.votes} total={poll.total} chosen={poll.choices.includes(i)} shown={voted} multi={poll.multi} onPress={() => vote.mutate({ postId: poll.postId, choice: i })} />
+        ))}
+      </View>
+      <Text v="label3" color="textTertiary">{poll.total} {poll.total === 1 ? "vote" : "votes"} · {poll.multi ? "Select all that apply" : voted ? "Tap another to change" : "Tap to vote"}</Text>
+    </View>
+  );
+}
+
+export function Bubble({ m, first, last, sending }: { m: ChatMessage; first: boolean; last: boolean; sending?: boolean }) {
+  const s = useStyles();
   const tail = m.mine ? { borderTopRightRadius: first ? 22 : 8, borderBottomRightRadius: last ? 22 : 8 } : { borderTopLeftRadius: first ? 22 : 8, borderBottomLeftRadius: last ? 22 : 8 };
   const tone = m.mine ? s.mine : m.fromStaff ? s.staff : s.theirs;
   const text = m.mine ? "onInk" : "textPrimary";
@@ -62,7 +88,7 @@ export function Bubble({ m, first, last, sending }: { m: ChatMessage; first: boo
           <View style={[s.images, m.mine && { justifyContent: "flex-end" }]}>
             {images.map((a, i) => (
               <Press key={i} onPress={() => openUrl(a.url)} accessibilityLabel={`Open image ${a.name}`} scaleTo={0.97}>
-                <Image source={a.url ? { uri: a.url, cacheKey: imageKey(a.url) } : undefined} placeholder={placeholders[i]?.uri} placeholderContentFit="cover" style={[s.image, images.length > 1 && s.imageSmall]} contentFit="cover" transition={placeholders[i] ? 0 : 180} />
+                <Image source={photo(a.url)} placeholder={placeholders[i]?.uri} placeholderContentFit="cover" style={[s.image, images.length > 1 && s.imageSmall]} contentFit="cover" transition={placeholders[i] ? 0 : 180} />
               </Press>
             ))}
             {local.filter((u) => u.type.startsWith("image/")).map((u) => <Image key={u.uri} source={u.uri} style={[s.image, local.length > 1 && s.imageSmall]} contentFit="cover" />)}
@@ -75,19 +101,7 @@ export function Bubble({ m, first, last, sending }: { m: ChatMessage; first: boo
           </Press>
         ))}
         {m.poll ? (
-          <View style={[s.poll, tail]}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Icon name="chart" size={16} color="textSecondary" />
-              <Text v="label3" color="textSecondary">Poll</Text>
-            </View>
-            <Text v="title3">{m.body}</Text>
-            <View style={{ gap: 8 }}>
-              {m.poll.options.map((o, i) => (
-                <PollOption key={i} label={o.label} votes={o.votes} total={m.poll!.total} chosen={m.poll!.choices.includes(i)} shown={m.poll!.choices.length > 0} multi={m.poll!.multi} onPress={() => vote.mutate({ postId: m.poll!.postId, choice: i })} />
-              ))}
-            </View>
-            <Text v="label3" color="textTertiary">{m.poll.total} {m.poll.total === 1 ? "vote" : "votes"}{" · "}{m.poll.multi ? "Select all that apply" : m.poll.choices.length ? "Tap another to change" : "Tap to vote"}</Text>
-          </View>
+          <Poll body={m.body} poll={m.poll} tail={tail} />
         ) : m.body ? (
           <View style={[s.bubble, tone, tail]}>
             <Text v="body2" color={text} selectable>{m.body}</Text>

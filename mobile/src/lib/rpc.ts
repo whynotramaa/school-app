@@ -1,7 +1,7 @@
 import { File as FsFile } from "expo-file-system";
 import type { Api } from "@/server/api";
-import type { ActionResult, Jsonify } from "@campus/core/result";
-import { API_URL, authClient } from "./auth";
+import { VERSION_HEADER, type ActionResult, type Jsonify } from "@campus/core/result";
+import { API_URL, rememberSession, sessionCookie } from "./auth";
 
 export type Proc = keyof Api;
 export type Input<N extends Proc> = Parameters<Api[N]>[0];
@@ -38,16 +38,36 @@ function toForm(input: Record<string, unknown>) {
   return form;
 }
 
-export async function rpc<N extends Proc>(name: N, input?: Input<N>): Promise<Output<N>> {
+type Reply<T> = { ok: true; data: T; same?: true } | { ok: false; error?: string; fieldErrors?: Record<string, string> };
+
+const versions = new WeakMap<object, string>();
+
+export const versionOf = (data: unknown) => (typeof data === "object" && data !== null ? versions.get(data) : undefined);
+
+export function tagVersion<T>(data: T, version: string | null | undefined) {
+  if (version && typeof data === "object" && data !== null) versions.set(data, version);
+  return data;
+}
+
+const offline = (e: unknown) => {
+  const message = e instanceof Error ? e.message : "";
+  return new RpcError(!message || /network|failed to connect|timed out/i.test(message) ? "You're offline. Check your connection and try again." : message, 0);
+};
+
+export async function rpc<N extends Proc>(name: N, input?: Input<N>, known?: Output<N>): Promise<Output<N>> {
   const multipart = hasUpload(input);
+  const cookie = await sessionCookie();
+  const version = versionOf(known);
   const response = await fetch(`${API_URL}/api/rpc/${name}`, {
     method: "POST",
     credentials: "omit",
-    headers: { Cookie: await authClient.getCookie(), ...(multipart ? {} : { "Content-Type": "application/json" }) },
+    headers: { Cookie: cookie, ...(multipart ? {} : { "Content-Type": "application/json" }), ...(version ? { [VERSION_HEADER]: version } : {}) },
     body: input === undefined ? undefined : multipart ? toForm(input as Record<string, unknown>) : JSON.stringify(input),
-  }).catch((e: unknown) => (e instanceof Error ? e : new Error("")));
-  if (response instanceof Error) throw new RpcError(/network|failed to connect|timed out/i.test(response.message) || !response.message ? "You're offline. Check your connection and try again." : response.message, 0);
-  const body = (await response.json().catch(() => null)) as { ok: boolean; data?: Output<N>; error?: string; fieldErrors?: Record<string, string> } | null;
+  }).catch((e: unknown) => {
+    throw offline(e);
+  });
+  const body = (await response.json().catch(() => null)) as Reply<Output<N>> | null;
   if (!body?.ok) throw new RpcError(body?.error ?? "Something went wrong. Try again.", response.status, body?.fieldErrors);
-  return body.data as Output<N>;
+  void rememberSession(response.headers.get("set-cookie"), cookie);
+  return body.same && known !== undefined ? known : tagVersion(body.data, response.headers.get(VERSION_HEADER));
 }

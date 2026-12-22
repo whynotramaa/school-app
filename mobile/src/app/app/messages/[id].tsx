@@ -9,19 +9,20 @@ import { TOPIC_LABEL } from "~/features/messages/topics";
 import { useAct, useLoad } from "~/lib/query";
 import { Button, ScreenBar, Icon, IconButton, Page, Press, Pill, Text, themed, useColors } from "~/ui";
 
+const sentAt = (iso: string) => {
+  const { date, time } = formatBsDateTime(iso);
+  return `${date} ${time}`;
+};
+
 export default function Thread() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useLoad("messages.thread", { id });
   const s = useStyles();
-  const c = useColors();
   const header = useHeaderHeight();
   const list = useRef<FlatList>(null);
-  const [body, setBody] = useState("");
-  const reply = useAct("messages.replyThread", { onSuccess: () => setBody("") });
   const toggle = useAct("messages.setThreadClosed", { success: "Conversation updated" });
   if (!q.data) return <Page q={q} title="Conversation">{() => null}</Page>;
   const { thread, messages } = q.data;
-  const send = () => body.trim() && !reply.pending && reply.run({ threadId: id, body });
   return (
     <KeyboardAvoidingView style={s.page} behavior="padding" keyboardVerticalOffset={header}>
       <ScreenBar title={thread.student} headerRight={() => <IconButton icon={thread.closed ? "refresh" : "lock"} label={thread.closed ? "Reopen conversation" : "Close conversation"} onPress={() => toggle.run({ id, closed: !thread.closed })} />} />
@@ -44,7 +45,7 @@ export default function Thread() {
             <View style={[s.bubble, m.mine ? s.mine : s.theirs]}>
               <Text v="body2" color={m.mine ? "onInk" : "textPrimary"} selectable>{m.body}</Text>
             </View>
-            <Text v="label3" color="textTertiary">{m.author} · {formatBsDateTime(m.at).date} {formatBsDateTime(m.at).time}</Text>
+            <Text v="label3" color="textTertiary">{m.author} · {sentAt(m.at)}</Text>
           </View>
         )}
       />
@@ -52,17 +53,28 @@ export default function Thread() {
         {thread.closed ? (
           <Button label="Reopen to reply" variant="secondary" onPress={() => toggle.run({ id, closed: false })} block />
         ) : (
-          <View style={s.row}>
-            <View style={s.pill}>
-              <TextInput value={body} onChangeText={setBody} placeholder="Write a reply" placeholderTextColor={c.textTertiary} multiline accessibilityLabel="Reply" style={s.input} />
-            </View>
-            <Press onPress={send} accessibilityLabel="Send reply" style={[s.send, !body.trim() && s.sendIdle]} scaleTo={0.9}>
-              <Icon name="send" size={20} color={body.trim() ? "onInk" : "textTertiary"} />
-            </Press>
-          </View>
+          <Reply threadId={id} />
         )}
       </SafeAreaView>
     </KeyboardAvoidingView>
+  );
+}
+
+function Reply({ threadId }: { threadId: string }) {
+  const s = useStyles();
+  const c = useColors();
+  const [body, setBody] = useState("");
+  const reply = useAct("messages.replyThread", { onSuccess: () => setBody("") });
+  const send = () => body.trim() && !reply.pending && reply.run({ threadId, body });
+  return (
+    <View style={s.row}>
+      <View style={s.pill}>
+        <TextInput value={body} onChangeText={setBody} placeholder="Write a reply" placeholderTextColor={c.textTertiary} multiline accessibilityLabel="Reply" style={s.input} />
+      </View>
+      <Press onPress={send} accessibilityLabel="Send reply" style={[s.send, !body.trim() && s.sendIdle]} scaleTo={0.9}>
+        <Icon name="send" size={20} color={body.trim() ? "onInk" : "textTertiary"} />
+      </Press>
+    </View>
   );
 }
 

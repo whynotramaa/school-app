@@ -75,22 +75,36 @@ export function MultiSelect({ label, values, options, onChange, error, placehold
   );
 }
 
-function Picker({ open, onClose, title, options, selected, onPick, searchable, multi }: { open: boolean; onClose: () => void; title: string; options: Option[]; selected: string[]; onPick: (v: string) => void; searchable: boolean; multi?: boolean }) {
+type PickerProps = { options: Option[]; selected: string[]; onPick: (v: string) => void; searchable: boolean; multi?: boolean };
+
+function Picker({ open, onClose, title, ...props }: PickerProps & { open: boolean; onClose: () => void; title: string }) {
+  return (
+    <Sheet open={open} onClose={onClose} title={title}>
+      <Choices {...props} />
+    </Sheet>
+  );
+}
+
+const PAGE = 40;
+
+function Choices({ options, selected, onPick, searchable, multi }: PickerProps) {
   const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(() => Math.max(PAGE, options.findIndex((o) => o.value === selected[0]) + 10));
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
   }, [options, query]);
   return (
-    <Sheet open={open} onClose={onClose} title={title}>
+    <>
       {searchable && <TextField value={query} onChangeText={setQuery} placeholder="Search" icon="search" autoCorrect={false} />}
       <View style={{ gap: 4 }}>
         {shown.length === 0 && <Text v="body2" color="textSecondary">Nothing matches.</Text>}
-        {shown.slice(0, 200).map((o) => (
-          <Choice key={o.value} label={o.label} hint={o.hint} on={selected.includes(o.value)} multi={multi} onPress={() => { onPick(o.value); }} />
+        {shown.slice(0, limit).map((o) => (
+          <Choice key={o.value} label={o.label} hint={o.hint} on={selected.includes(o.value)} multi={multi} onPress={() => onPick(o.value)} />
         ))}
+        {shown.length > limit && <Choice label={`Show ${Math.min(PAGE, shown.length - limit)} more`} on={false} onPress={() => setLimit(limit + PAGE)} />}
       </View>
-    </Sheet>
+    </>
   );
 }
 

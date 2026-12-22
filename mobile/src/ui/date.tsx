@@ -28,7 +28,17 @@ export function DateField({ label, value, onChange, error, hint, required, place
   );
 }
 
-export function CalendarSheet({ open, onClose, title, value, onPick }: { open: boolean; onClose: () => void; title: string; value: string | null; onPick: (iso: string) => void }) {
+type CalendarProps = { value: string | null; onPick: (iso: string) => void };
+
+export function CalendarSheet({ open, onClose, title, ...props }: CalendarProps & { open: boolean; onClose: () => void; title: string }) {
+  return (
+    <Sheet open={open} onClose={onClose} title={title}>
+      <Calendar {...props} />
+    </Sheet>
+  );
+}
+
+function Calendar({ value, onPick }: CalendarProps) {
   const s = useStyles();
   const start = adToBs(value ?? todayIso());
   const [cursor, setCursor] = useState({ year: start.year, month: start.month });
@@ -42,7 +52,7 @@ export function CalendarSheet({ open, onClose, title, value, onPick }: { open: b
     setCursor({ year, month: (index % 12) + 1 });
   };
   return (
-    <Sheet open={open} onClose={onClose} title={title}>
+    <>
       <View style={s.head}>
         <IconButton icon="chevron-left" label="Previous month" onPress={() => shift(-1)} />
         <Text v="title2" accessibilityRole="header" accessibilityLiveRegion="polite">{BS_MONTHS[cursor.month - 1]} {cursor.year}</Text>
@@ -64,7 +74,7 @@ export function CalendarSheet({ open, onClose, title, value, onPick }: { open: b
       <Press onPress={() => onPick(today)} style={s.today} accessibilityRole="button">
         <Text v="label1" color="brandText">Today, {formatBs(today)}</Text>
       </Press>
-    </Sheet>
+    </>
   );
 }
 

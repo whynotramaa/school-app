@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
+import { photo } from "~/lib/image";
 import { studentOptions } from "~/features/students/picker";
 import { ExportButton } from "~/lib/export";
 import { useAct, useLoad } from "~/lib/query";
@@ -61,7 +62,7 @@ function IssueSheet({ d, onClose }: { d: Data; onClose: () => void }) {
           {person && (
             <Card>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-                {person.photoUrl ? <Image source={person.photoUrl} accessibilityLabel={`Photo of ${person.name}`} style={{ width: 88, height: 88, borderRadius: 16 }} /> : <Avatar name={person.name} size={88} />}
+                {person.photoUrl ? <Image source={photo(person.photoUrl)} accessibilityLabel={`Photo of ${person.name}`} style={{ width: 88, height: 88, borderRadius: 16 }} /> : <Avatar name={person.name} size={88} />}
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text v="label1">{person.name}</Text>
                   <Text v="body3" color="textSecondary">{person.relation}</Text>

@@ -27,7 +27,7 @@ const KIND: Record<Post["kind"], [string, string]> = {
 export function PollOption({ label, votes, total, chosen, shown, multi, onPress }: { label: string; votes: number; total: number; chosen: boolean; shown: boolean; multi: boolean; onPress: () => void }) {
   const s = useStyles();
   const pct = total ? Math.round((votes / total) * 100) : 0;
-  const fill = useAnimatedStyle(() => ({ width: withSpring(`${shown ? Math.max(pct, votes ? 4 : 0) : 0}%`, { duration: 350, dampingRatio: 1 }) }));
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: withSpring(`${(shown ? Math.max(pct, votes ? 4 : 0) : 0) - 100}%`, { duration: 350, dampingRatio: 1 }) }] }));
   const tick = useAnimatedStyle(() => ({ transform: [{ scale: withSpring(chosen ? 1 : 0, { duration: 250, dampingRatio: 0.7 }) }], opacity: withTiming(chosen ? 1 : 0, { duration: 120 }) }));
   return (
     <Press onPress={onPress} scaleTo={0.98} accessibilityRole={multi ? "checkbox" : "radio"} accessibilityState={{ checked: chosen }} accessibilityLabel={shown ? `${label}, ${pct} percent` : label} style={[s.option, chosen && s.chosen]}>
@@ -88,7 +88,7 @@ const useStyles = themed((c) => ({
   kind: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 8, paddingLeft: 6, paddingRight: 12, height: 32, borderRadius: 16, backgroundColor: c.bgSecondary },
   option: { minHeight: 52, borderRadius: 16, borderWidth: 1.5, borderColor: c.borderSubtle, backgroundColor: c.bg, overflow: "hidden", justifyContent: "center" },
   chosen: { borderColor: c.brand },
-  fill: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: c.bgSecondary },
+  fill: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.bgSecondary },
   fillChosen: { backgroundColor: c.brandTint },
   optionRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   mark: { width: 22, height: 22, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: c.borderIntense, backgroundColor: c.bg },

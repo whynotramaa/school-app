@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Linking, View } from "react-native";
 import { Image } from "expo-image";
+import { photo } from "~/lib/image";
 import { formatBs } from "@campus/core/bs";
 import { ACADEMIC, FINANCE, RECORDS, TEACHING } from "@campus/core/roles";
 import { useCan } from "~/lib/account";
@@ -80,7 +81,7 @@ function Pickup({ id }: { id: string }) {
               key={p.id}
               title={p.name}
               subtitle={[p.relation, p.phone].filter(Boolean).join(" · ")}
-              leading={p.photoUrl ? <Image source={p.photoUrl} style={{ width: 44, height: 44, borderRadius: 22 }} /> : <Avatar name={p.name} size={44} />}
+              leading={p.photoUrl ? <Image source={photo(p.photoUrl)} style={{ width: 44, height: 44, borderRadius: 22 }} /> : <Avatar name={p.name} size={44} />}
               trailing={p.phone ? <IconButton icon="phone" label={`Call ${p.name}`} onPress={() => Linking.openURL(`tel:${p.phone}`)} /> : undefined}
               actions={[{ label: "Remove", destructive: true, onPress: () => confirm(`Remove ${p.name}?`, "They won't be allowed to pick up the student.", "Remove", () => remove.run({ id: p.id })) }]}
               chevron={false}

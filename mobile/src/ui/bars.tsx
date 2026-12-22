@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Svg, { Path } from "react-native-svg";
 import { Text } from "./text";
 import { EASE_OUT, useColors } from "./theme";
 
@@ -76,16 +77,23 @@ export function Progress({ value, max, label }: { value: number; max: number; la
   const c = useColors();
   const [width, setWidth] = useState(0);
   const count = Math.max(1, Math.floor((width + GAP) / (TICK + GAP)));
+  const step = count > 1 ? (width - TICK) / (count - 1) : width;
   const filled = max ? Math.round(Math.min(1, Math.max(0, value / max)) * count) : 0;
+  const ticks = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => `M${((from + i) * step + TICK / 2).toFixed(2)} 1V13`).join("");
   return (
     <View
-      style={{ flexDirection: "row", justifyContent: "space-between", height: 14 }}
+      style={{ height: 14 }}
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max, now: value }}
     >
-      {width > 0 && Array.from({ length: count }, (_, i) => <View key={i} style={{ width: TICK, height: 14, borderRadius: 1, backgroundColor: i < filled ? c.brand : c.borderModerate }} />)}
+      {width > 0 && (
+        <Svg width={width} height={14}>
+          <Path d={ticks(filled, count)} stroke={c.borderModerate} strokeWidth={TICK} strokeLinecap="round" />
+          <Path d={ticks(0, filled)} stroke={c.brand} strokeWidth={TICK} strokeLinecap="round" />
+        </Svg>
+      )}
     </View>
   );
 }
@@ -93,14 +101,15 @@ export function Progress({ value, max, label }: { value: number; max: number; la
 export function ProgressBar({ value, max, label, caption }: { value: number; max: number; label: string; caption?: string }) {
   const c = useColors();
   const reduced = useReducedMotion();
-  const ratio = max ? Math.min(1, Math.max(0, value / max)) : 0;
-  const pct = Math.round(ratio * 100);
+  const share = max ? Math.min(1, Math.max(0, value / max)) : 0;
+  const pct = Math.round(share * 100);
+  const ratio = share && Math.max(0.03, share);
   const done = max > 0 && value >= max;
   const fill = useSharedValue(reduced ? ratio : 0);
   useEffect(() => {
     fill.set(reduced ? ratio : withTiming(ratio, { duration: 600, easing: EASE_OUT }));
   }, [ratio, reduced, fill]);
-  const bar = useAnimatedStyle(() => ({ width: `${fill.get() * 100}%` }));
+  const bar = useAnimatedStyle(() => ({ transform: [{ translateX: `${(fill.get() - 1) * 100}%` }] }));
   return (
     <View style={{ gap: 8 }} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max, now: value }}>
       <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
@@ -108,7 +117,7 @@ export function ProgressBar({ value, max, label, caption }: { value: number; max
         <Text v="label2" color={done ? "successText" : "textPrimary"} num>{pct}%</Text>
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: c.bgSecondary, overflow: "hidden" }}>
-        <Animated.View style={[{ height: "100%", borderRadius: 4, backgroundColor: done ? c.success : c.brand, minWidth: ratio > 0 ? 8 : 0 }, bar]} />
+        <Animated.View style={[{ height: "100%", borderRadius: 4, backgroundColor: done ? c.success : c.brand }, bar]} />
       </View>
     </View>
   );

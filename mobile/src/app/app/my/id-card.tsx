@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { useKeepAwake } from "expo-keep-awake";
 import { Image } from "expo-image";
+import { photo } from "~/lib/image";
 import { useSchool } from "~/lib/account";
 import { useLoad } from "~/lib/query";
 import { Avatar, Icon, Page, QrCode, Text, themed } from "~/ui";
@@ -22,7 +23,7 @@ export default function IdCard() {
           <View style={s.card} accessible accessibilityLabel={`Student ID for ${student.name}, admission ${student.admissionNo}`}>
             <View style={s.top}>
               <View style={s.lock}>
-                {school.logo ? <Image source={school.logo} style={s.logo} contentFit="contain" /> : <View style={[s.logo, s.mark, { backgroundColor: b }]}><Text v="label1" style={{ color: "#fff" }}>{school.name.slice(0, 1)}</Text></View>}
+                {school.logo ? <Image source={photo(school.logo)} style={s.logo} contentFit="contain" /> : <View style={[s.logo, s.mark, { backgroundColor: b }]}><Text v="label1" style={{ color: "#fff" }}>{school.name.slice(0, 1)}</Text></View>}
                 <Text v="label1" numberOfLines={1} style={[ink, { flex: 1 }]}>{school.name}</Text>
               </View>
               <View style={s.pill}><Text v="label3" style={s.pillText}>STUDENT ID</Text></View>
