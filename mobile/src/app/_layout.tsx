@@ -31,7 +31,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     <SchemeProvider>
       <Canvas>
         <View style={{ flex: 1, justifyContent: "center", padding: 20 }}>
-          <Problem art="plug" title="Campus hit a snag" body={error.message || "Something broke while opening this screen. Trying again usually fixes it."} actions={<Button label="Try again" icon="refresh" onPress={again} />} />
+          <Problem icon="puzzle" title="Campus hit a snag" body={error.message || "Something broke while opening this screen. Trying again usually fixes it."} actions={<Button label="Try again" icon="refresh" onPress={again} />} />
         </View>
       </Canvas>
     </SchemeProvider>

@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
-import { LABEL, MarkPicker, ORDER, TINT, type Mark } from "~/features/attendance/marks";
+import { LABEL, MarkPicker, ORDER, ROW_HUE, type Mark } from "~/features/attendance/marks";
 import { go } from "~/lib/navigation";
 import { useParams } from "~/lib/params";
 import { useAct, useLoad } from "~/lib/query";
-import { Avatar, Banner, TextField, Button, Card, DateField, Empty, FactRow, Group, IconButton, Page, Section, SeeAll, Select, Text, themed, useColors, type Option } from "~/ui";
+import { Avatar, Banner, TextField, Button, Card, DateField, Empty, FactRow, Group, IconButton, Page, Section, SeeAll, Select, Text, themed, useHues, type Option } from "~/ui";
 
 export default function RollCall() {
   const [p, set] = useParams("section", "on", "period");
@@ -49,7 +49,7 @@ function Sheet({ d, set }: { d: Data; set: (p: { section?: string; on?: string; 
       {controls}
       {d.notice && <Banner tone="info">{d.notice}</Banner>}
       {d.submitted && <Banner tone="info">{`Attendance is already saved for this ${d.periodWise ? "period" : "day"}. Changes you make are logged.`}</Banner>}
-      <Card padded={false} style={{ paddingVertical: 20 }}>
+      <Card>
         <FactRow items={counts.map(([k, n]) => ({ label: LABEL[k], value: n }))} />
       </Card>
       <Section title="Students" description="Tap Absent twice to mark late." action={<SeeAll label="All present" icon="check" onPress={() => { setMarks(Object.fromEntries(d.rows.map((r) => [r.id, r.status === "leave" ? "leave" : "present"]))); }} />}>
@@ -71,10 +71,10 @@ function Sheet({ d, set }: { d: Data; set: (p: { section?: string; on?: string; 
 
 const Student = memo(function Student({ row, divided, mark, onMark }: { row: Data["rows"][number]; divided: boolean; mark: Mark; onMark: (id: string, mark: Mark) => void }) {
   const s = useStyles();
-  const c = useColors();
-  const tint = TINT[mark];
+  const hues = useHues();
+  const tint = ROW_HUE[mark];
   return (
-    <View style={[s.row, divided && s.rule, tint && { backgroundColor: c[tint] }]}>
+    <View style={[s.row, divided && s.rule, tint && { backgroundColor: hues[tint].tint }]}>
       <View style={s.who}>
         <Avatar name={row.name} gender={row.gender} size={36} />
         <View style={{ flex: 1 }}>

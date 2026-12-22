@@ -29,12 +29,12 @@ export type ModuleTone = "attendance" | "academics" | "fees" | "notices" | "tran
 export const MODULES: Record<ModuleName, { tone: ModuleTone; glyph: string }> = {
   attendance: { tone: "attendance", glyph: "clipboard" },
   academics: { tone: "academics", glyph: "cap" },
-  timetable: { tone: "academics", glyph: "calendar" },
+  timetable: { tone: "academics", glyph: "timetable" },
   homework: { tone: "academics", glyph: "book" },
   exams: { tone: "academics", glyph: "file" },
   fees: { tone: "fees", glyph: "wallet" },
   notices: { tone: "notices", glyph: "megaphone" },
   messages: { tone: "notices", glyph: "message" },
-  events: { tone: "notices", glyph: "ticket" },
+  events: { tone: "notices", glyph: "calendar" },
   transport: { tone: "transport", glyph: "bus" },
 };

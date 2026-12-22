@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { View } from "react-native";
 import { formatBs } from "@campus/core/bs";
-import { Card, Divider, FactRow, Group, haptic, Pill, Press, Row, Text, themed, useColors, type ColorName } from "~/ui";
+import { Card, Divider, FactRow, Group, haptic, Pill, Press, Row, Text, themed, useColors, useHues, type ColorName, type HueName } from "~/ui";
 
 export const ORDER = ["present", "absent", "late", "leave"] as const;
 export type Mark = (typeof ORDER)[number];
@@ -9,24 +9,25 @@ export const LABEL: Record<Mark, string> = { present: "Present", absent: "Absent
 const SHORT: Record<Mark, string> = { present: "P", absent: "A", late: "L", leave: "Lv" };
 export const DOT: Record<Mark, ColorName> = { present: "success", absent: "error", late: "warning", leave: "brand" };
 const ON: Record<Mark, [ColorName, ColorName]> = { present: ["successTint", "successText"], absent: ["errorTint", "errorText"], late: ["warningTint", "warningText"], leave: ["brandTint", "brandText"] };
-export const TINT: Record<Mark, ColorName | null> = { present: null, absent: "errorTint", late: "warningTint", leave: "brandTint" };
+export const ROW_HUE: Record<Mark, HueName | null> = { present: null, absent: "peach", late: "butter", leave: "sky" };
 
 export function MarkPicker({ value, onChange, name }: { value: Mark; onChange: (m: Mark) => void; name: string }) {
   const s = useStyles();
   const c = useColors();
+  const hues = useHues();
   const last = useRef(0);
   if (value === "leave") {
     return (
       <View style={s.marks} accessibilityLabel={`${name} is on approved leave`}>
-        <View style={[s.mark, { backgroundColor: c.brandTint }]}><Text v="label1" color="brandText">On approved leave</Text></View>
+        <View style={[s.mark, { backgroundColor: hues.sky.solid }]}><Text v="label1" color="onBrand">On approved leave</Text></View>
       </View>
     );
   }
   const away = value === "absent" || value === "late";
   return (
     <View style={s.marks} accessibilityRole="radiogroup" accessibilityLabel={`Attendance for ${name}`}>
-      <Press onPress={() => { haptic.select(); onChange("present"); }} style={[s.mark, value === "present" && { backgroundColor: c.successTint }]} accessibilityRole="radio" accessibilityState={{ checked: value === "present" }} accessibilityLabel="Present" hitSlop={4}>
-        <Text v="label1" color={value === "present" ? "successText" : "textSecondary"}>Present</Text>
+      <Press onPress={() => { haptic.select(); onChange("present"); }} style={[s.mark, { backgroundColor: away ? c.bg : hues.mint.tint }]} accessibilityRole="radio" accessibilityState={{ checked: value === "present" }} accessibilityLabel="Present" hitSlop={4}>
+        <Text v="label1" color="textSecondary" style={value === "present" && { color: hues.mint.ink }}>Present</Text>
       </Press>
       <Press
         onPress={() => {
@@ -36,14 +37,14 @@ export function MarkPicker({ value, onChange, name }: { value: Mark; onChange: (
           haptic.select();
           onChange(double ? (value === "late" ? "absent" : "late") : "absent");
         }}
-        style={[s.mark, away && { backgroundColor: c[value === "late" ? "warningTint" : "errorTint"] }]}
+        style={[s.mark, away && { backgroundColor: hues[value === "late" ? "butter" : "peach"].solid }]}
         accessibilityRole="radio"
         accessibilityState={{ checked: away }}
         accessibilityLabel={value === "late" ? "Late" : "Absent"}
         accessibilityHint="Double tap to mark late"
         hitSlop={4}
       >
-        <Text v="label1" color={away ? (value === "late" ? "warningText" : "errorText") : "textSecondary"}>{value === "late" ? "Late" : "Absent"}</Text>
+        <Text v="label1" color={away ? "onBrand" : "textSecondary"}>{value === "late" ? "Late" : "Absent"}</Text>
       </Press>
     </View>
   );

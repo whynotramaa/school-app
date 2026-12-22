@@ -109,10 +109,26 @@ export const COLORS = {
 
 export type ColorName = keyof typeof COLORS.light;
 
-export const PASTELS = {
-  light: ["#e4f0ff", "#def5e9", "#fff3c4", "#ece7ff", "#ffe6dc", "#ffe3ee"],
-  dark: ["#16273a", "#15291f", "#2c2913", "#231e38", "#33221b", "#321b26"],
+export const HUES = {
+  light: {
+    sky: { tint: "#e0eeff", solid: "#9ccbff", ink: "#0b4a86" },
+    mint: { tint: "#daf5e6", solid: "#8fdcb3", ink: "#0d5a32" },
+    butter: { tint: "#fff1bd", solid: "#f3d566", ink: "#665200" },
+    lilac: { tint: "#eae5ff", solid: "#bcaeff", ink: "#4a3a9c" },
+    peach: { tint: "#ffe5d9", solid: "#ffb494", ink: "#8c3c19" },
+    rose: { tint: "#ffe1ec", solid: "#ffa9c9", ink: "#8d2456" },
+  },
+  dark: {
+    sky: { tint: "#18304a", solid: "#7fb2e8", ink: "#b3d6ff" },
+    mint: { tint: "#173527", solid: "#79c49c", ink: "#a8e6c4" },
+    butter: { tint: "#383213", solid: "#d9bd55", ink: "#efdc8c" },
+    lilac: { tint: "#2b2549", solid: "#a496e6", ink: "#cfc4ff" },
+    peach: { tint: "#40291f", solid: "#e09a7b", ink: "#ffc8ae" },
+    rose: { tint: "#40212f", solid: "#e08fb0", ink: "#ffbdd6" },
+  },
 } as const;
+
+export type HueName = keyof (typeof HUES)["light"];
 
 export const CSS_ONLY = {
   light: {
@@ -138,8 +154,7 @@ export const LAYOUT = {
   section: 32,
   field: 24,
   card: 24,
-  tab: 64,
-  tabLift: 12,
+  tab: 60,
   tabClear: 24,
   sheet: 24,
 } as const;

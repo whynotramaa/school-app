@@ -5,7 +5,7 @@ import { TabSwipe } from "~/features/home/tab-swipe";
 import { ROLE_TAB, useSchool } from "~/lib/account";
 import { preload } from "~/lib/query";
 import type { Proc } from "~/lib/rpc";
-import { FloatingTabBar, type TabMeta } from "~/ui";
+import { TabBar, type TabMeta } from "~/ui";
 
 const SPACE_DATA: Partial<Record<Role, Proc>> = {
   student: "classroom.list",
@@ -36,11 +36,11 @@ export default function TabsLayout() {
   const { role } = useSchool();
   const warm = useWarmTabs(role);
   const space = ROLE_TAB[role];
-  const meta: TabMeta = { index: ["Home", "home"], menu: ["Explore", "grid"], notices: ["Notices", "megaphone"], space: [space.label, space.icon] };
+  const meta: TabMeta = { index: ["Home", "home"], menu: ["Menu", "grid"], notices: ["Notices", "megaphone"], space: [space.label, space.icon] };
   return (
     <Tabs
       screenLayout={(props) => <TabSwipe {...props} />}
-      tabBar={(props) => <FloatingTabBar {...props} meta={meta} />}
+      tabBar={(props) => <TabBar {...props} meta={meta} />}
       screenOptions={{ headerShown: false, animation: "shift", sceneStyle: { backgroundColor: "transparent" } }}
     >
       {TABS.map((name, i) => <Tabs.Screen key={name} name={name} options={{ lazy: i > warm }} />)}

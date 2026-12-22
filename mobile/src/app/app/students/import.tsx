@@ -19,7 +19,7 @@ export default function ImportStudents() {
         <Card>
           <View style={{ alignItems: "center", gap: 12, paddingVertical: 16 }}>
             <Icon name="check-circle" size={40} color="success" />
-            <Text v="moment2" center>{report.imported} students imported</Text>
+            <Text v="headline2" num center>{report.imported} students imported</Text>
             <Text v="body2" color="textSecondary" center>Their guardians are linked, and siblings who share a phone number are connected.</Text>
           </View>
           <Button label="See students" onPress={() => go("/app/students")} block />

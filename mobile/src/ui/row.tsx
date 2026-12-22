@@ -3,13 +3,14 @@ import { View } from "react-native";
 import { ask } from "./dialog";
 import { formatPaisa } from "@campus/core/money";
 import { haptic } from "./haptics";
+import { IconTile } from "./hue";
 import { Icon } from "./icon";
 import { Money } from "./money";
 import { Press } from "./press";
 import { Text } from "./text";
 import { themed, type ColorName } from "./theme";
 
-type Props = { title: string; subtitle?: string | null; meta?: string | null; leading?: ReactNode; icon?: string; iconColor?: ColorName; trailing?: ReactNode; value?: string | null; paisa?: number; onPress?: () => void; chevron?: boolean; last?: boolean; danger?: boolean; accessibilityLabel?: string; actions?: RowAction[] };
+type Props = { title: string; subtitle?: string | null; subtitleColor?: ColorName; meta?: string | null; leading?: ReactNode; icon?: string; iconColor?: ColorName; trailing?: ReactNode; value?: string | null; paisa?: number; onPress?: () => void; chevron?: boolean; last?: boolean; danger?: boolean; accessibilityLabel?: string; actions?: RowAction[] };
 export type RowAction = { label: string; onPress: () => void; destructive?: boolean };
 
 function openMenu(title: string, actions: RowAction[], buzz = false) {
@@ -17,15 +18,15 @@ function openMenu(title: string, actions: RowAction[], buzz = false) {
   ask(title, undefined, actions);
 }
 
-export function Row({ title, subtitle, meta, leading, icon, iconColor = "textSecondary", trailing, value, paisa, onPress, chevron = !!onPress, last, danger, accessibilityLabel, actions }: Props) {
+export function Row({ title, subtitle, subtitleColor = "textSecondary", meta, leading, icon, iconColor, trailing, value, paisa, onPress, chevron = !!onPress, last, danger, accessibilityLabel, actions }: Props) {
   const s = useStyles();
   const body = (
     <View style={s.wrap}>
     <View style={s.row}>
-      {leading ?? (icon ? <Icon name={icon} size={22} color={danger ? "error" : iconColor} /> : null)}
+      {leading ?? (icon ? <IconTile icon={icon} color={danger ? "error" : iconColor} /> : null)}
       <View style={s.text}>
         <Text v="label1" color={danger ? "errorText" : "textPrimary"} numberOfLines={2}>{title}</Text>
-        {subtitle ? <Text v="body3" color="textSecondary" numberOfLines={2}>{subtitle}</Text> : null}
+        {subtitle ? <Text v="body3" color={subtitleColor} numberOfLines={2}>{subtitle}</Text> : null}
         {meta ? <Text v="label3" color="textTertiary" numberOfLines={1}>{meta}</Text> : null}
       </View>
       {value ? <Text v="title3" num>{value}</Text> : null}

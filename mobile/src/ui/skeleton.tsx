@@ -18,35 +18,23 @@ export function SkeletonList({ rows = 4 }: { rows?: number }) {
   const breathe = useAnimatedStyle(() => ({ opacity: pulse.get() }));
   return (
     <Animated.View style={[s.list, breathe]} accessible accessibilityLabel="Loading" accessibilityRole="progressbar">
-      <View style={s.card}>
-        <View style={s.head}>
-          <View style={{ flex: 1, gap: 8 }}>
-            <Block height={20} width="45%" />
-            <Block height={12} width="30%" />
-          </View>
-          <Block height={56} width={56} radius={28} />
-        </View>
-        <View style={s.grid}>
-          {[0, 1, 2, 3].map((i) => (
-            <View key={i} style={s.cell}>
-              <Block height={92} radius={16} />
-            </View>
-          ))}
-        </View>
+      <View style={[s.card, { padding: 20, gap: 12 }]}>
+        <Block height={12} width="30%" />
+        <Block height={28} width="65%" />
+        <Block height={12} width="45%" />
+        <View style={{ height: 8 }} />
+        <Block height={6} />
       </View>
       <View style={{ gap: 12 }}>
-        <View style={s.head}>
-          <Block height={36} width={36} radius={12} />
-          <Block height={18} width="40%" />
-        </View>
+        <Block height={18} width="35%" />
         <View style={s.card}>
           {Array.from({ length: rows }, (_, i) => (
-            <View key={i} style={s.row}>
-              <Block height={40} width={40} radius={20} />
+            <View key={i} style={[s.row, i > 0 && s.ruled]}>
               <View style={{ flex: 1, gap: 8 }}>
                 <Block height={14} width={i % 2 ? "50%" : "70%"} />
                 <Block height={12} width="35%" />
               </View>
+              <Block height={14} width={48} />
             </View>
           ))}
         </View>
@@ -56,11 +44,9 @@ export function SkeletonList({ rows = 4 }: { rows?: number }) {
 }
 
 const useStyles = themed((c) => ({
-  block: { backgroundColor: c.bgSecondary },
+  block: { backgroundColor: c.borderSubtle },
   list: { gap: 32 },
-  card: { ...surface(c), padding: 20, gap: 20 },
-  head: { flexDirection: "row", alignItems: "center", gap: 12 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  cell: { flexBasis: "45%", flexGrow: 1 },
-  row: { flexDirection: "row", gap: 16, alignItems: "center" },
+  card: { ...surface(c), overflow: "hidden" },
+  row: { flexDirection: "row", gap: 16, alignItems: "center", padding: 20 },
+  ruled: { borderTopWidth: 1, borderTopColor: c.borderSubtle },
 }));

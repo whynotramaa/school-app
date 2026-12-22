@@ -62,10 +62,10 @@ function Failure({ error, retry }: { error: unknown; retry: () => void }) {
   const offline = !status && /network|fetch|timed? ?out|abort/i.test(message);
   const back = router.canGoBack() ? <Button label="Go back" variant="ghost" onPress={() => router.back()} /> : null;
   const again = <Button label="Try again" icon="refresh" onPress={retry} />;
-  if (offline) return <Problem art="cloud" title="You're offline" body="Check your Wi-Fi or mobile data. Campus loads again as soon as you're connected." actions={again} />;
-  if (status === 403) return <Problem art="lock" code="403" title="You don't have access" body="This part of Campus isn't part of your role. Ask the principal if you need it." actions={back} />;
-  if (status === 404) return <Problem art="route" code="404" title="We couldn't find that" body="It may have been removed or moved. Go back and try again." actions={back} />;
-  return <Problem art="plug" code={status ? String(status) : undefined} title="Something went wrong" body={message || "Campus couldn't load this page. It's on our side, and trying again usually fixes it."} actions={<>{again}{back}</>} />;
+  if (offline) return <Problem icon="offline" title="You're offline" body="Check your Wi-Fi or mobile data. Campus loads again as soon as you're connected." actions={again} />;
+  if (status === 403) return <Problem icon="lock" code="403" title="You don't have access" body="This part of Campus isn't part of your role. Ask the principal if you need it." actions={back} />;
+  if (status === 404) return <Problem icon="search" code="404" title="We couldn't find that" body="It may have been removed or moved. Go back and try again." actions={back} />;
+  return <Problem icon="puzzle" code={status ? String(status) : undefined} title="Something went wrong" body={message || "Campus couldn't load this page. It's on our side, and trying again usually fixes it."} actions={<>{again}{back}</>} />;
 }
 
 export function Page<T = unknown>({ q, children, gap = LAYOUT.section, ...props }: Head & { q?: UseQueryResult<T>; gap?: number; children: ReactNode | ((data: T) => ReactNode) }) {

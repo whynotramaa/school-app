@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
+import { useHues } from "./hue";
 import { Text } from "./text";
 import { EASE_OUT, useColors } from "./theme";
 
@@ -17,6 +18,7 @@ const AXIS = 48;
 
 export function Columns({ data, format, axis = format, max: fixed, ticks = 4, highlight, tone }: { data: { label: string; value: number }[]; format: (n: number) => string; axis?: (n: number) => string; max?: number; ticks?: number; highlight?: number; tone?: (d: { label: string; value: number }, i: number) => string | undefined }) {
   const c = useColors();
+  const hues = useHues();
   const top = fixed ?? niceMax(Math.max(0, ...data.map((d) => d.value)));
   const steps = Array.from({ length: ticks + 1 }, (_, i) => (top / ticks) * (ticks - i));
   const on = highlight ?? data.length - 1;
@@ -35,7 +37,7 @@ export function Columns({ data, format, axis = format, max: fixed, ticks = 4, hi
           <View style={{ flex: 1, flexDirection: "row", alignItems: "flex-end", gap: 12, paddingHorizontal: 8 }}>
             {data.map((d, i) => (
               <View key={i} style={{ flex: 1, height: "100%", alignItems: "center", justifyContent: "flex-end" }}>
-                <View style={{ width: "100%", maxWidth: 32, height: `${Math.min(100, Math.max(2, (d.value / top) * 100))}%`, borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: tone?.(d, i) ?? (i === on ? c.brand : c.brandTint) }} />
+                <View style={{ width: "100%", maxWidth: 32, height: `${Math.min(100, Math.max(2, (d.value / top) * 100))}%`, borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: tone?.(d, i) ?? (i === on ? c.brand : hues.sky.tint) }} />
               </View>
             ))}
           </View>
@@ -112,10 +114,12 @@ export function ProgressBar({ value, max, label, caption }: { value: number; max
   const bar = useAnimatedStyle(() => ({ transform: [{ translateX: `${(fill.get() - 1) * 100}%` }] }));
   return (
     <View style={{ gap: 8 }} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max, now: value }}>
-      <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-        {caption ? <Text v="label3" color="textTertiary" numberOfLines={1} style={{ flex: 1 }}>{caption}</Text> : <View style={{ flex: 1 }} />}
-        <Text v="label2" color={done ? "successText" : "textPrimary"} num>{pct}%</Text>
-      </View>
+      {caption ? (
+        <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+          <Text v="label3" color="textTertiary" numberOfLines={1} style={{ flex: 1 }}>{caption}</Text>
+          <Text v="label2" color={done ? "successText" : "textPrimary"} num>{pct}%</Text>
+        </View>
+      ) : null}
       <View style={{ height: 8, borderRadius: 4, backgroundColor: c.bgSecondary, overflow: "hidden" }}>
         <Animated.View style={[{ height: "100%", borderRadius: 4, backgroundColor: done ? c.success : c.brand }, bar]} />
       </View>

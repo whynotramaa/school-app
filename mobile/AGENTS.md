@@ -42,9 +42,14 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Layout and keyboard rules
 
-- All layout numbers come from `LAYOUT` in `packages/core/src/tokens.ts` (4px grid). Gutter 20, safe-area to top bar 8, bar height 44, bar to content 24, sections 32, fields 24, card padding 24, tab bar 64 lifted 12. Never type a one-off padding or gap in a screen.
+- All layout numbers come from `LAYOUT` in `packages/core/src/tokens.ts` (4px grid). Gutter 20, safe-area to top bar 8, bar height 44, bar to content 24, sections 32, fields 24, card padding 24, tab bar 60, docked with a hairline top border. Never type a one-off padding or gap in a screen.
 - Screens use `Page` or `ListPage`. They apply the safe-area inset, gutters and tab bar clearance. Do not add top padding inside a screen.
 - Every screen with a text input scrolls inside `KeyboardAwareScrollView` (`Page` and `Sheet` already do). Docked inputs use `KeyboardAvoidingView` from `react-native-keyboard-controller`, never the React Native one.
 - Scanners close the moment a code is read and report the result as a toast on the screen underneath.
 - Any list of more than six students gets a search field.
-
+- Icons are Rune Icons only, through `Icon`. Add one by mapping a name in `packages/core/scripts/icons.mjs` and running `pnpm --filter @campus/core icons`. One glyph per meaning, never the same glyph twice in a view, no sparkles. Icons mark destinations, actions and state, not subjects or decoration.
+- Avatars are Inkfolk drawings through `Avatar`. Never initials.
+- No shadows or elevation. Surfaces are separated by a 1px hairline border.
+- Numbers are sans and tabular (`num`). The serif is for page titles, sign-in headlines and the name on the ID card.
+- Home shows only what someone acts on today. Hide a row when its count is zero.
+- Pastels come from `HUES` in `packages/core/src/tokens.ts` through `src/ui/hue.tsx`, and always mean something: a subject, a class, a destination or a mark. A selected control on a tinted row uses the `solid` tone, never the row's own tint.

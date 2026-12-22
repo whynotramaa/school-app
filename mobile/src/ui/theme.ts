@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, type ReactNode } from "react";
 import { Platform, StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from "react-native";
 import { Easing } from "react-native-reanimated";
-import { COLORS, EASING, PASTELS, TYPE, type TypeName } from "@campus/core/tokens";
+import { COLORS, EASING, TYPE, type TypeName } from "@campus/core/tokens";
 
 export type Colors = { [K in keyof (typeof COLORS)["light"]]: string };
 export type ColorName = keyof Colors;
@@ -12,11 +12,9 @@ export const FONTS = {
   "Matter-600": require("../../assets/fonts/Matter-600.ttf"),
   "Matter-700": require("../../assets/fonts/Matter-700.ttf"),
   "SeasonMix-500": require("../../assets/fonts/SeasonMix-500.ttf"),
-  "SeasonMix-600": require("../../assets/fonts/SeasonMix-600.ttf"),
 };
 
 export const serif: TextStyle = { fontFamily: "SeasonMix-500" };
-export const figure: TextStyle = { fontFamily: "SeasonMix-600" };
 
 export const EASE_OUT = Easing.bezier(...EASING.out);
 export const EASE_IN_OUT = Easing.bezier(...EASING.inOut);
@@ -31,11 +29,6 @@ export const useScheme = () => useContext(Scheme);
 
 export function useColors(): Colors {
   return COLORS[useScheme()];
-}
-
-export function usePastel() {
-  const set = PASTELS[useScheme()];
-  return (i: number) => set[((i % set.length) + set.length) % set.length];
 }
 
 export function font(weight: 400 | 500 | 600 | 700) {

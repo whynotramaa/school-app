@@ -3,8 +3,8 @@ import { Group, Page, Row, Section } from "~/ui";
 
 const LINKS = [
   ["/app/setup/profile", "School profile", "Name, contact, logo and signature", "building"],
-  ["/app/setup/years", "Years and terms", "The academic year in use and its terms", "calendar"],
-  ["/app/setup/calendar", "Calendar", "Holidays, events and exam days", "flag"],
+  ["/app/setup/years", "Years and terms", "The academic year in use and its terms", "timetable"],
+  ["/app/setup/calendar", "Calendar", "Holidays, events and exam days", "calendar"],
   ["/app/setup/structure", "Grades and sections", "Levels, grades, sections and +2 streams", "layers"],
   ["/app/setup/subjects", "Subjects", "Full marks and which grades take what", "book"],
   ["/app/setup/schedule", "Bell schedule", "Periods and breaks in a school day", "clock"],
