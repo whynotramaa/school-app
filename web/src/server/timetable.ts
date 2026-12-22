@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { grades, rooms, sections, staff, subjects, timetableSlots } from "@/db/schema";
 
-export function loadSlots(schoolId: string, yearId: string, filter: { sectionId?: string; staffId?: string }) {
+export function loadSlots(schoolId: string, yearId: string, filter: { sectionId?: string; staffId?: string; weekday?: number }) {
   return db
     .select({
       id: timetableSlots.id,
@@ -32,6 +32,7 @@ export function loadSlots(schoolId: string, yearId: string, filter: { sectionId?
         eq(timetableSlots.yearId, yearId),
         filter.sectionId ? eq(timetableSlots.sectionId, filter.sectionId) : undefined,
         filter.staffId ? eq(timetableSlots.staffId, filter.staffId) : undefined,
+        filter.weekday === undefined ? undefined : eq(timetableSlots.weekday, filter.weekday),
       ),
     );
 }

@@ -14,7 +14,7 @@ import { LEADERS } from "@campus/core/roles";
 import type { Ctx } from "@/server/context";
 import { percent, visibleSections } from "@/server/attendance";
 import { sum, loadDues } from "@/server/fees";
-import { listThreads } from "@/server/messages";
+import { countUnreadThreads } from "@/server/messages";
 import { getSections } from "@/server/queries";
 
 const live = (ctx: Ctx) => and(eq(payments.schoolId, ctx.schoolId), isNull(payments.voidedAt));
@@ -115,9 +115,9 @@ export async function leadershipHome(ctx: Ctx) {
   const today = todayIso();
   const weekAgo = new Date(Date.now() - 7 * 86_400_000);
   const school = (t: { schoolId: AnyPgColumn }) => eq(t.schoolId, ctx.schoolId);
-  const allSections = await getSections(ctx.schoolId);
-  const [attendance, absentStaff, [staffLeave], [studentLeave], [refund], [toLock], [infirmary], [gate], [emergency], [subs]] = await Promise.all([
-    studentAttendanceToday(ctx, allSections.map((s) => s.id)),
+  const [allSections, attendance, absentStaff, [staffLeave], [studentLeave], [refund], [toLock], [infirmary], [gate], [emergency], [subs]] = await Promise.all([
+    getSections(ctx.schoolId),
+    getSections(ctx.schoolId).then((all) => studentAttendanceToday(ctx, all.map((s) => s.id))),
     absentStaffToday(ctx),
     db.select({ n: count() }).from(staffLeaves).where(and(school(staffLeaves), eq(staffLeaves.status, "waiting"))),
     db.select({ n: count() }).from(studentLeaves).where(and(school(studentLeaves), eq(studentLeaves.status, "waiting"))),
@@ -153,28 +153,28 @@ export async function accountantHome(ctx: Ctx) {
   const now = todayBs();
   const from = bsMonthStart(now.year, now.month);
   const to = bsMonthEnd(now.year, now.month);
-  const [todayTotal, collected, [billed], dues] = await Promise.all([
+  const [todayTotal, collected, [billed], topDues] = await Promise.all([
     collectedBetween(ctx, today, today),
     collectedBetween(ctx, from, to),
     db
       .select({ total: sum(invoices.total) })
       .from(invoices)
       .where(and(eq(invoices.schoolId, ctx.schoolId), eq(invoices.bsYear, now.year), eq(invoices.bsMonth, now.month), ne(invoices.status, "void"))),
-    loadDues(ctx),
+    loadDues(ctx, 5),
   ]);
-  return { todayTotal, collected, billed: billed.total, topDues: [...dues].sort((a, b) => b.outstanding - a.outstanding).slice(0, 5) };
+  return { todayTotal, collected, billed: billed.total, topDues };
 }
 
 export async function teacherHome(ctx: Ctx) {
   const today = todayIso();
-  const mine = await visibleSections(ctx);
-  const [attendance, [homeworkDue], threads, sheets] = await Promise.all([
-    studentAttendanceToday(ctx, mine.map((s) => s.id)),
+  const [mine, attendance, [homeworkDue], unread, sheets] = await Promise.all([
+    visibleSections(ctx),
+    visibleSections(ctx).then((all) => studentAttendanceToday(ctx, all.map((s) => s.id))),
     db
       .select({ n: count() })
       .from(homework)
       .where(and(eq(homework.schoolId, ctx.schoolId), eq(homework.staffId, ctx.staffId ?? ""), gte(homework.dueOn, today), lte(homework.dueOn, addDays(today, 6)))),
-    listThreads(ctx),
+    countUnreadThreads(ctx),
     db
       .selectDistinct({ examId: exams.id, exam: exams.name, id: examSubjects.id, sectionId: sections.id, section: sql<string>`${grades.name} || ' ' || ${sections.name}`, subject: subjects.name })
       .from(teachingAssignments)
@@ -188,7 +188,7 @@ export async function teacherHome(ctx: Ctx) {
   return {
     sections: mine.map((s) => ({ id: s.id, label: s.label, taken: attendance.submitted.has(s.id) })),
     homeworkDue: homeworkDue.n,
-    unread: threads.filter((t) => t.unread).length,
+    unread,
     sheets,
   };
 }
@@ -241,23 +241,27 @@ export async function setupSteps(ctx: Ctx) {
 
 export async function loadHome(ctx: Ctx) {
   const base = { firstName: ctx.user.name.split(" ")[0] || "there", greeting: greeting(), school: ctx.school.name, role: ctx.role, hasYear: !!ctx.year };
-  const steps = LEADERS.includes(ctx.role) ? await setupSteps(ctx) : [];
-  if (!ctx.year) return { ...base, steps };
+  const setup = LEADERS.includes(ctx.role) ? setupSteps(ctx) : Promise.resolve([]);
+  if (!ctx.year) return { ...base, steps: await setup };
   switch (ctx.role) {
-    case "owner":
-      return { ...base, steps, owner: await ownerHome(ctx), leadership: await leadershipHome(ctx) };
+    case "owner": {
+      const [steps, owner, leadership] = await Promise.all([setup, ownerHome(ctx), leadershipHome(ctx)]);
+      return { ...base, steps, owner, leadership };
+    }
     case "principal":
-    case "coordinator":
-      return { ...base, steps, leadership: await leadershipHome(ctx) };
+    case "coordinator": {
+      const [steps, leadership] = await Promise.all([setup, leadershipHome(ctx)]);
+      return { ...base, steps, leadership };
+    }
     case "accountant":
-      return { ...base, steps, accountant: await accountantHome(ctx) };
+      return { ...base, steps: await setup, accountant: await accountantHome(ctx) };
     case "teacher":
-      return { ...base, steps, teacher: await teacherHome(ctx) };
+      return { ...base, steps: await setup, teacher: await teacherHome(ctx) };
     case "office":
-      return { ...base, steps, office: await officeHome(ctx) };
+      return { ...base, steps: await setup, office: await officeHome(ctx) };
     case "transport":
-      return { ...base, steps, transport: await transportHome(ctx) };
+      return { ...base, steps: await setup, transport: await transportHome(ctx) };
     default:
-      return { ...base, steps };
+      return { ...base, steps: await setup };
   }
 }

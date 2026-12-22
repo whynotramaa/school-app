@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { albums, announcements, consentForms, consentResponses, grades, levels, reads, routes, sections, students, type Audience } from "@/db/schema";
@@ -196,9 +196,8 @@ export const uploadPhotos = action(PUBLISHERS, z.object({ albumId: uuid, photos:
   const [album] = await db.select().from(albums).where(and(eq(albums.id, albumId), eq(albums.schoolId, ctx.schoolId)));
   if (!album) throw new UserError("That album no longer exists.");
   if (photos.some((p) => !p.type.startsWith("image/"))) throw new UserError("Photos must be JPG, PNG or WebP images.");
-  const added: { key: string; name: string }[] = [];
-  for (const photo of photos) added.push({ key: await saveUpload(ctx, photo, "gallery"), name: photo.name });
-  await db.update(albums).set({ photos: [...album.photos, ...added] }).where(and(eq(albums.id, albumId), eq(albums.schoolId, ctx.schoolId)));
+  const added = await Promise.all(photos.map(async (photo) => ({ key: await saveUpload(ctx, photo, "gallery"), name: photo.name })));
+  await db.update(albums).set({ photos: sql`${albums.photos} || ${JSON.stringify(added)}::jsonb` }).where(and(eq(albums.id, albumId), eq(albums.schoolId, ctx.schoolId)));
   revalidatePath(`/app/notices/gallery/${albumId}`);
   return { count: added.length };
 });

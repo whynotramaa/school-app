@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { academicYears, enrollments, grades, guardians, routes, sections, staff, stops, studentGuardians, students, transportAssignments, type Audience } from "@/db/schema";
+import { once } from "@/server/once";
 import { getGrades, getLevels, getSections } from "@/server/queries";
 
 export type Recipient = { key: string; name: string; email: string | null; userId: string | null; kind: "guardian" | "staff"; guardianId: string | null; children: string[] };
@@ -54,8 +55,10 @@ async function audienceStudents(schoolId: string, yearId: string, audience: Audi
   return rows.map((r) => ({ id: r.id, name: r.name, admissionNo: r.admissionNo, section: `${r.grade} ${r.section}` }));
 }
 
+const currentYear = once(async (schoolId: string) => (await db.select({ id: academicYears.id }).from(academicYears).where(and(eq(academicYears.schoolId, schoolId), eq(academicYears.isCurrent, true))))[0]);
+
 export async function resolveAudience(schoolId: string, audience: Audience) {
-  const [year] = await db.select({ id: academicYears.id }).from(academicYears).where(and(eq(academicYears.schoolId, schoolId), eq(academicYears.isCurrent, true)));
+  const year = await currentYear(schoolId);
   const [label, studentRows] = await Promise.all([audienceLabel(schoolId, audience), year ? audienceStudents(schoolId, year.id, audience) : Promise.resolve([])]);
 
   const links = studentRows.length

@@ -78,8 +78,8 @@ export const send = action(
     if (!canPost) throw new UserError("Only this subject's teacher can post here.");
     const real = files.filter((f) => f.size > 0);
     if (!body && !real.length) throw new UserError("Write a message or attach a file.");
-    const attachments = await Promise.all(real.map(async (f) => ({ key: await saveUpload(ctx, f, "classroom"), name: f.name, type: f.type })));
-    const [row] = await db.insert(classMessages).values({ schoolId: ctx.schoolId, sectionId, subjectId, userId: ctx.userId, authorName: await authorName(ctx), fromStaff: access.staff, body, attachments }).returning({ id: classMessages.id });
+    const [name, attachments] = await Promise.all([authorName(ctx), Promise.all(real.map(async (f) => ({ key: await saveUpload(ctx, f, "classroom"), name: f.name, type: f.type })))]);
+    const [row] = await db.insert(classMessages).values({ schoolId: ctx.schoolId, sectionId, subjectId, userId: ctx.userId, authorName: name, fromStaff: access.staff, body, attachments }).returning({ id: classMessages.id });
     return { id: row.id };
   },
 );

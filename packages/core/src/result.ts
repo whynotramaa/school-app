@@ -1,3 +1,5 @@
+export const VERSION_HEADER = "x-data-version";
+
 export type ActionResult<T = null> =
   | { ok: true; data: T }
   | { ok: false; error: string; fieldErrors?: Record<string, string> };

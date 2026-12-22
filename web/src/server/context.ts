@@ -1,16 +1,16 @@
 import "server-only";
-import { cache } from "react";
 import { headers } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { and, asc, eq, isNull, ne, or } from "drizzle-orm";
 import { db } from "@/db";
 import { academicYears, member, organization, schoolProfile, staff, students } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { once } from "@/server/once";
 import { parseRoles, type Role } from "@campus/core/roles";
 
-export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
+export const getSession = once(async () => auth.api.getSession({ headers: await headers() }));
 
-export const loadSchoolContext = cache(async () => {
+export const loadSchoolContext = once(async () => {
   const session = await getSession();
   if (!session) return null;
   const rows = await db

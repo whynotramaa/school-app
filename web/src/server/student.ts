@@ -1,6 +1,6 @@
 import "server-only";
 import { forbidden } from "next/navigation";
-import { and, asc, desc, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { db } from "@/db";
 import { calendarEntries, diaryNotes, enrollments, homework, routes, staff, stops, studentLeaves, students, subjects, transportAssignments, trips, tripPoints } from "@/db/schema";
 import { addDays, todayBs, todayIso, weekday } from "@campus/core/bs";
@@ -8,26 +8,31 @@ import { monthKey, monthOptions, parseMonth, studentMonth } from "@/server/atten
 import type { Ctx } from "@/server/context";
 import { fileUrl } from "@/server/files";
 import { one, type Params } from "@/server/loader";
-import { listNotices } from "@/server/notices";
+import { recentNotices } from "@/server/notices";
 import { getPeriods, getSections } from "@/server/queries";
 import { loadSlots } from "@/server/timetable";
 import { studentFees, studentResults } from "@/server/student-records";
 
-async function me(ctx: Ctx) {
+function ownId(ctx: Ctx) {
   if (ctx.role !== "student" || !ctx.studentId) forbidden();
-  const [[student], [placed]] = await Promise.all([
-    db.select().from(students).where(eq(students.id, ctx.studentId)),
-    db.select({ sectionId: enrollments.sectionId, rollNo: enrollments.rollNo }).from(enrollments).where(and(eq(enrollments.studentId, ctx.studentId), eq(enrollments.yearId, ctx.year.id))),
+  return ctx.studentId;
+}
+
+async function me(ctx: Ctx) {
+  const id = ownId(ctx);
+  const [sections, [student], [placed]] = await Promise.all([
+    getSections(ctx.schoolId),
+    db.select().from(students).where(eq(students.id, id)),
+    db.select({ sectionId: enrollments.sectionId, rollNo: enrollments.rollNo }).from(enrollments).where(and(eq(enrollments.studentId, id), eq(enrollments.yearId, ctx.year.id))),
   ]);
-  const section = placed ? (await getSections(ctx.schoolId)).find((s) => s.id === placed.sectionId) : undefined;
+  const section = placed ? sections.find((s) => s.id === placed.sectionId) : undefined;
   return { id: student.id, name: student.name, gender: student.gender, admissionNo: student.admissionNo, photoKey: student.photoKey, rollNo: placed?.rollNo ?? null, section: section ?? null };
 }
 
 async function todaySlots(ctx: Ctx, sectionId: string | undefined, on: string) {
   if (!sectionId) return [];
-  const [periods, slots] = await Promise.all([getPeriods(ctx.schoolId), loadSlots(ctx.schoolId, ctx.year.id, { sectionId })]);
-  const day = weekday(on);
-  return periods.flatMap((p) => slots.filter((s) => s.periodId === p.id && s.weekday === day).map((s) => ({ id: s.id, period: p.name, starts: p.startsAt, ends: p.endsAt, subject: s.subject, teacher: s.teacher, room: s.room })));
+  const [periods, slots] = await Promise.all([getPeriods(ctx.schoolId), loadSlots(ctx.schoolId, ctx.year.id, { sectionId, weekday: weekday(on) })]);
+  return periods.flatMap((p) => slots.filter((s) => s.periodId === p.id).map((s) => ({ id: s.id, period: p.name, starts: p.startsAt, ends: p.endsAt, subject: s.subject, teacher: s.teacher, room: s.room })));
 }
 
 const homeworkFor = (ctx: Ctx, sectionId: string, from?: string, to?: string) =>
@@ -41,16 +46,16 @@ const homeworkFor = (ctx: Ctx, sectionId: string, from?: string, to?: string) =>
     .limit(120);
 
 export async function loadMyHome(ctx: Ctx) {
-  const self = await me(ctx);
+  const id = ownId(ctx);
   const today = todayIso();
-  const [slots, due, month, fees, notices, events, photoUrl] = await Promise.all([
-    todaySlots(ctx, self.section?.id, today),
-    self.section ? homeworkFor(ctx, self.section.id, today, addDays(today, 7)) : [],
-    studentMonth(ctx, self.id, todayBs()),
-    studentFees(ctx, self.id, 1),
-    listNotices(ctx),
+  const [[self, slots, due, photoUrl], month, fees, notices, events] = await Promise.all([
+    me(ctx).then((self) =>
+      Promise.all([self, todaySlots(ctx, self.section?.id, today), self.section ? homeworkFor(ctx, self.section.id, today, addDays(today, 7)) : [], fileUrl(self.photoKey)]),
+    ),
+    studentMonth(ctx, id, todayBs()),
+    studentFees(ctx, id, 1),
+    recentNotices(ctx, 3),
     db.select().from(calendarEntries).where(and(eq(calendarEntries.schoolId, ctx.schoolId), gte(calendarEntries.endsOn, today))).orderBy(asc(calendarEntries.startsOn)).limit(4),
-    fileUrl(self.photoKey),
   ]);
   return {
     student: { name: self.name, gender: self.gender, firstName: self.name.split(" ")[0], admissionNo: self.admissionNo, rollNo: self.rollNo, section: self.section?.label ?? null, photoUrl },
@@ -59,7 +64,7 @@ export async function loadMyHome(ctx: Ctx) {
     attendance: { pct: month.pct, absent: month.absent, late: month.late },
     owing: fees.owing,
     nextDue: fees.nextDue,
-    notices: notices.slice(0, 3).map((n) => ({ id: n.id, title: n.title, emergency: n.emergency, publishedAt: n.publishedAt })),
+    notices,
     events: events.map((e) => ({ id: e.id, kind: e.kind, title: e.title, startsOn: e.startsOn, endsOn: e.endsOn })),
   };
 }
@@ -94,51 +99,53 @@ export async function loadMyDiary(ctx: Ctx) {
 }
 
 export async function loadMyAttendance(ctx: Ctx, q: Params) {
-  const self = await me(ctx);
+  const id = ownId(ctx);
   const month = parseMonth(one(q.month));
-  return { month: monthKey(month), months: monthOptions(), report: await studentMonth(ctx, self.id, month) };
+  return { month: monthKey(month), months: monthOptions(), report: await studentMonth(ctx, id, month) };
 }
 
 export async function loadMyResults(ctx: Ctx) {
-  const self = await me(ctx);
-  return { results: (await studentResults(ctx, self.id)) ?? [] };
+  const id = ownId(ctx);
+  return { results: (await studentResults(ctx, id)) ?? [] };
 }
 
 export async function loadMyFees(ctx: Ctx) {
-  const self = await me(ctx);
-  return studentFees(ctx, self.id, 60);
+  const id = ownId(ctx);
+  return studentFees(ctx, id, 60);
 }
 
 export async function loadMyLeave(ctx: Ctx) {
-  const self = await me(ctx);
+  const id = ownId(ctx);
   const rows = await db
     .select({ id: studentLeaves.id, startsOn: studentLeaves.startsOn, endsOn: studentLeaves.endsOn, reason: studentLeaves.reason, status: studentLeaves.status })
     .from(studentLeaves)
-    .where(and(eq(studentLeaves.schoolId, ctx.schoolId), eq(studentLeaves.studentId, self.id)))
+    .where(and(eq(studentLeaves.schoolId, ctx.schoolId), eq(studentLeaves.studentId, id)))
     .orderBy(desc(studentLeaves.startsOn));
-  return { studentId: self.id, rows };
+  return { studentId: id, rows };
 }
 
 export async function loadMyBus(ctx: Ctx) {
-  const self = await me(ctx);
-  const [assigned] = await db.select().from(transportAssignments).where(and(eq(transportAssignments.studentId, self.id), eq(transportAssignments.yearId, ctx.year.id)));
-  const stopIds = [assigned?.pickupStopId, assigned?.dropStopId].filter((x): x is string => !!x);
-  if (!stopIds.length) return null;
-  const mine = await db.select().from(stops).where(inArray(stops.id, stopIds));
+  const rides = await db
+    .select({ assigned: transportAssignments, stop: stops })
+    .from(transportAssignments)
+    .innerJoin(stops, or(eq(stops.id, transportAssignments.pickupStopId), eq(stops.id, transportAssignments.dropStopId)))
+    .where(and(eq(transportAssignments.studentId, ownId(ctx)), eq(transportAssignments.yearId, ctx.year.id)));
+  if (!rides.length) return null;
+  const { assigned } = rides[0];
+  const mine = rides.map((r) => r.stop);
   const routeIds = [...new Set(mine.map((s) => s.routeId))];
-  const [routeRows, allStops, todays] = await Promise.all([
+  const today = and(eq(trips.schoolId, ctx.schoolId), eq(trips.on, todayIso()), inArray(trips.routeId, routeIds));
+  const [routeRows, allStops, todays, points] = await Promise.all([
     db.select({ id: routes.id, name: routes.name }).from(routes).where(inArray(routes.id, routeIds)),
     db.select().from(stops).where(inArray(stops.routeId, routeIds)).orderBy(asc(stops.position)),
-    db.select().from(trips).where(and(eq(trips.schoolId, ctx.schoolId), eq(trips.on, todayIso()), inArray(trips.routeId, routeIds))),
+    db.select().from(trips).where(today),
+    db
+      .selectDistinctOn([tripPoints.tripId], { tripId: tripPoints.tripId, lat: tripPoints.lat, lng: tripPoints.lng, at: tripPoints.at })
+      .from(tripPoints)
+      .innerJoin(trips, eq(tripPoints.tripId, trips.id))
+      .where(and(today, isNotNull(trips.startedAt), isNull(trips.endedAt)))
+      .orderBy(tripPoints.tripId, desc(tripPoints.at)),
   ]);
-  const live = todays.filter((t) => t.startedAt && !t.endedAt);
-  const points = live.length
-    ? await db
-        .selectDistinctOn([tripPoints.tripId], { tripId: tripPoints.tripId, lat: tripPoints.lat, lng: tripPoints.lng, at: tripPoints.at })
-        .from(tripPoints)
-        .where(inArray(tripPoints.tripId, live.map((t) => t.id)))
-        .orderBy(tripPoints.tripId, desc(tripPoints.at))
-    : [];
   const leg = (kind: "pickup" | "drop") => {
     const stop = mine.find((s) => s.id === (kind === "pickup" ? assigned.pickupStopId : assigned.dropStopId));
     if (!stop) return null;

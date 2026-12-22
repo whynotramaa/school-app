@@ -7,20 +7,24 @@ import { BS_YEAR_RANGE, addDays, bsMonthEnd, bsMonthStart, daysBetween, formatBs
 import { ACADEMIC } from "@campus/core/roles";
 import type { Ctx } from "@/server/context";
 import { holidaysBetween } from "@/server/calendar";
+import { once } from "@/server/once";
 import { getSections } from "@/server/queries";
 
 export { LOW_ATTENDANCE, type Status };
 
 const RANK: Record<Status, number> = { present: 0, leave: 1, late: 2, absent: 3 };
 
-export async function visibleSections(ctx: Ctx, own = false) {
-  const all = await getSections(ctx.schoolId);
-  if (own ? ctx.oversees : ACADEMIC.includes(ctx.role)) return all;
-  if (!ctx.staffId || !ctx.year) return [];
-  const taught = await db
-    .select({ sectionId: teachingAssignments.sectionId })
+export const taughtBy = once((schoolId: string, yearId: string, staffId: string) =>
+  db
+    .select({ sectionId: teachingAssignments.sectionId, subjectId: teachingAssignments.subjectId })
     .from(teachingAssignments)
-    .where(and(eq(teachingAssignments.schoolId, ctx.schoolId), eq(teachingAssignments.yearId, ctx.year.id), eq(teachingAssignments.staffId, ctx.staffId)));
+    .where(and(eq(teachingAssignments.schoolId, schoolId), eq(teachingAssignments.yearId, yearId), eq(teachingAssignments.staffId, staffId))),
+);
+
+export async function visibleSections(ctx: Ctx, own = false) {
+  if (own ? ctx.oversees : ACADEMIC.includes(ctx.role)) return getSections(ctx.schoolId);
+  if (!ctx.staffId || !ctx.year) return [];
+  const [all, taught] = await Promise.all([getSections(ctx.schoolId), taughtBy(ctx.schoolId, ctx.year.id, ctx.staffId)]);
   const ids = new Set(taught.map((t) => t.sectionId));
   return all.filter((s) => s.classTeacherId === ctx.staffId || ids.has(s.id));
 }
